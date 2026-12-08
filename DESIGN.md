@@ -227,7 +227,10 @@ phone, a tablet), in Safari, in print and with `?wide=off` (`src/scripts/early.j
 - **Title block:** 40px from the header (13px on a phone).
 - **Sections:** 96px apart (64px on a phone). After a page's title there is 56px (40px on a phone).
 - **Doors before and after:** 120px above (80px on a phone).
-- **Footer:** 32px above, 48px below. On a desk it is one line at every width from 1000px and at every scale; between
+- **Footer:** 32px above, 48px below. Over its line the five doors stand as plain words, "build · teach · see · blog ·
+  race", 8px above it, in the footer's grey (the search round, 2026-12-08: every inner page links every door by its
+  name). Race has no such line: its map fills what the screen leaves it, and the line took 6% of it (the owner,
+  2026-12-08). On a desk the footer's own line is one line at every width from 1000px and at every scale; between
   1000 and 1023px, where the column is under 960px, who made it is set .005em closer to keep that line at 150%.
 - **Article:** its text starts 40px after the head (28px on a phone), with 18px between paragraphs (16px). Figures
   have 32px around them. The foot starts 72px after the text, 44px under its hairline, and its parts are 40px apart

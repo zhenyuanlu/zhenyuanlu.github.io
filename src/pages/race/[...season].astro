@@ -26,7 +26,7 @@ const years = seasonsOf(races);
 const today = bostonDay(BUILT);
 const current = currentOf(years, today.slice(0, 4));
 const path = pathOf('/', season, current);
-const labels: Record<string, string> = Object.fromEntries(years.map((y) => [y, y === current ? 'race' : `race ${y}`]));
+const labels: Record<string, string> = Object.fromEntries(years.map((y) => [y, y === current ? 'Races' : `Races ${y}`]));
 const me = await person();
 
 // the page's own line: the season, its sports, its count
@@ -41,7 +41,7 @@ const data = JSON.stringify({ races, labels }).replace(/</g, '\\u003c');
 const who = { '@id': absolute('/#person'), '@type': 'Person', name: me.name };
 const ld = JSON.stringify({ '@context': 'https://schema.org', '@graph': raceEvents(races, season, { today, page: absolute(path), person: who, image: absolute('/social-card.png') }) }).replace(/</g, '\\u003c');
 ---
-<Base title={labels[season]} description={description} path={path} page="race" ring="race">
+<Base title={labels[season]} description={description} path={path} page="race" ring="race" footerDoors={false}>
   <div data-race-static>
     <TitleBlock word="race">
       {years.length > 1 && (

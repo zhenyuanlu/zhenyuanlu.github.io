@@ -30,7 +30,7 @@ const sayAll = (a: string[]) => `Posts by ${me.name}, ${me.suffix}, on ${a.lengt
 let description = sayAll(said);
 for (let n = said.length - 1; description.length > 160 && n > 0; n--) description = sayAll(said.slice(0, n));
 ---
-<Base title="blog" description={description} path="/blog/" page="blog" ring="blog">
+<Base title="Blog" description={description} path="/blog/" page="blog" ring="blog">
   <TitleBlock word="blog" />
   <div class="w-tools">
     <div class="w-fl" role="group" aria-label="topics">{facets.map((f) => <button type="button" class="w-tg" data-f={f} aria-pressed={f === 'all' ? 'true' : 'false'}>{f}</button>)}</div>

@@ -35,7 +35,7 @@ const SIZES = sizesFor('see');   /* (lib/picture.mjs: the wall's columns, the bi
 /* the wall's first row: three on a desk (a phone's two, and the first of its second row, still in its first screen) */
 const FIRST_ROW = 3;
 ---
-<Base title="see" description={description} path="/see/" page="see" ring="see">
+<Base title="Photography" description={description} path="/see/" page="see" ring="see">
   <TitleBlock word="see" />
   <div class="s-fl" role="group" aria-label="show">{FILTERS.map((f, n) => <>{n > 0 && <span class="s-dot" aria-hidden="true">·</span>}<button type="button" data-f={f.id} aria-pressed={f.id === 'all' ? 'true' : 'false'}>{f.label}</button></>)}</div>
   <section class="s-gal" aria-label="photographs">

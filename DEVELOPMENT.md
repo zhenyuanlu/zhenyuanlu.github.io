@@ -159,7 +159,13 @@ cite:
 - `npm run dev` shows drafts and reloads as you write. (After changing anything in `src/plugins/`, or adding a
   new `.live.js`, restart it.) A draft's live-figure code stays out of the real site's files too.
 - `npm run build` writes the real site into `dist/`; drafts are left out of it, and of the list, the feed and the
-  sitemap. `npm run preview` serves `dist/` locally.
+  sitemap. `npm run preview` serves `dist/` locally. In the sitemap a post (not a talk) has its last change as `lastmod`
+  (`updated`, else `date`: its page's `dateModified`), and the blog list its newest post's; no other page has one,
+  since only the content gives a true day (`astro.config.mjs`, `src/lib/drafts.mjs` postDays). `robots.txt` also names
+  the sitemaps of the courses' and the Python notebook's sites, which other repositories serve under this domain.
+- A page's title in the head (and its share card's) is plain words, not its pixel word: "Research & software",
+  "Teaching", "Photography", "Blog", "Races" (a past season "Races 2025"), then " · Zhenyuan Lu"; a search result
+  and its sitelinks show them (the search round, 2026-12-08). The page's own word on the page stays the door's.
 - `npm run images` builds the site with its pictures made afresh (their cache emptied first) and measures the forms
   of every picture `src/lib/image-choices.json` does not have yet (a new picture, a changed one, a new width; any
   local build measures the few it meets, this one is for many at once, on all the machine's threads): commit the
@@ -175,7 +181,8 @@ cite:
   result shows above the site); the pictures (each in its two forms, AVIF in a `<source>` and its
   fallback in the `<img>`, with the same sizes and widest width, no file as heavy as a wider one, and on every screen
   the site is checked on the file Chrome takes at least as wide as the picture is drawn there); the feed, the
-  sitemap, `robots.txt`, `CNAME` and `security.txt` (not expired); and that no draft is in the build.
+  sitemap (a post's `lastmod` its BlogPosting's `dateModified`, the blog list's the newest of them, no other page
+  one), `robots.txt`, `CNAME` and `security.txt` (not expired); and that no draft is in the build.
   `.htmlvalidate.json` relaxes six rules, because the site uses them on purpose: inline `style` attributes (a
   figure's own size, KaTeX's layout), long titles, and four of Astro's own ways of writing HTML (trailing spaces,
   `<meta …>` without a slash, empty and boolean attributes).
