@@ -442,6 +442,7 @@ for (const page of pages.values()) {
       need.filter((k) => post[k] == null || (Array.isArray(post[k]) && !post[k].length)).forEach((k) => err(`${page.address}: BlogPosting has no ${k}`));
       if (!/^\d{4}-\d{2}-\d{2}/.test(String(post.datePublished))) err(`${page.address}: BlogPosting datePublished is not a date`);
       if (post.url !== page.canonical) err(`${page.address}: BlogPosting url ${post.url} is not the canonical ${page.canonical}`);
+      page.modified = String(post.dateModified).slice(0, 10);   // (the sitemap's lastmod, below)
     } else {
       ['description', 'url'].filter((k) => talk[k] == null).forEach((k) => err(`${page.address}: ${talk['@type']} has no ${k}`));
       if (talk.url !== page.canonical) err(`${page.address}: ${talk['@type']} url ${talk.url} is not the canonical ${page.canonical}`);
@@ -497,6 +498,18 @@ if (map0) for (const page of pages.values()) {
   const inMap = map0.includes(`<loc>${loc}</loc>`);
   if (page.robots.includes('noindex') && inMap) err(`${page.address}: noindex, but in the sitemap`);
   if (!page.robots.includes('noindex') && !inMap && page.address !== BASE + '404.html') err(`${page.address}: indexable, but not in the sitemap`);
+}
+// lastmod (astro.config.mjs, the sitemap's serialize): a post's is its BlogPosting's dateModified, the blog list's
+// the newest of them; no other page has one
+if (map0) {
+  const lastmods = new Map([...map0.matchAll(/<url><loc>([^<]+)<\/loc>(?:<lastmod>([^<]+)<\/lastmod>)?/g)].map((m) => [m[1], m[2] ? m[2].slice(0, 10) : null]));
+  const modified = [...pages.values()].filter((p) => p.modified && lastmods.has(SITE + p.address));
+  const newest = modified.map((p) => p.modified).sort().pop() || null;
+  for (const [loc, day] of lastmods) {
+    const page = pages.get(loc.slice(SITE.length));
+    const want = page && page.modified ? page.modified : loc === `${SITE}${BASE}blog/` ? newest : null;
+    if (day !== want) err(`${loc}: the sitemap's lastmod is ${day || 'missing'}, its page says ${want || 'none'}`);
+  }
 }
 /* (a build made with its drafts on purpose, ZL_DRAFTS=1, to check them too: the drafts' rule is not for it) */
 if (PROD && process.env.ZL_DRAFTS !== '1') {

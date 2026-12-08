@@ -19,7 +19,7 @@ import { rehypeCode } from './src/plugins/rehype-code.mjs';
 import { postMedia } from './src/integrations/post-media.mjs';
 import { modulePreload } from './src/integrations/modulepreload.mjs';
 import { pictureSources } from './src/integrations/picture-sources.mjs';
-import { draftSlugs } from './src/lib/drafts.mjs';
+import { draftSlugs, postDays } from './src/lib/drafts.mjs';
 
 const LAN = process.env.ZL_LAN === '1';
 const BASE = LAN ? process.env.ZL_BASE : '/';
@@ -31,6 +31,9 @@ const DRAFTS = LAN || process.env.ZL_DRAFTS === '1';
 
 /** the posts whose front matter says draft: true (never in the sitemap, even where they are built) */
 const DRAFT_SLUGS = draftSlugs('./content/blog');
+/** each post's last change and the blog list's (the sitemap's lastmod): only days the content itself gives, so no
+    other page has one (a build's own day on every page would tell a search engine nothing true) */
+const POST_DAYS = postDays('./content/blog');
 
 /** virtual:zl-live, the code of the live figures (content/blog/<post>/<name>.live.js) of the posts this build
     shows, each loaded only by the page that has the figure: a draft's are not among the real site's files */
@@ -128,6 +131,14 @@ export default defineConfig({
       filter: (page) => {
         const p = new URL(page).pathname;
         return !DRAFT_SLUGS.some((s) => p.endsWith(`/blog/${s}/`));
+      },
+      // a post's lastmod is its last change (its page's dateModified), the blog list's its newest post's
+      // (scripts/check-dist.mjs holds both to the pages' structured data)
+      serialize: (item) => {
+        const p = new URL(item.url).pathname;
+        const post = /\/blog\/([^/]+)\/$/.exec(p);
+        const day = post ? POST_DAYS.posts[post[1]] : p.endsWith('/blog/') ? POST_DAYS.list : null;
+        return day ? { ...item, lastmod: day } : item;
       },
     }),
     postMedia({ base: BASE }),

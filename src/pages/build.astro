@@ -172,7 +172,7 @@ const ld: Record<string, unknown>[] = [
 const names = [...feats.map((f) => f.name), ...shelf.map((s) => s.title)];
 const description = `Research, software and talks by ${ME}, ${me.suffix}: ${names.join(', ')}.`;
 ---
-<Base title="build" description={description} path="/build/" page="build" ring="build" ld={ld}>
+<Base title="Research & software" description={description} path="/build/" page="build" ring="build" ld={ld}>
   <TitleBlock word="build">{scholar && <div class="tb-d"><p class="tb-aside">All papers on <a href={scholar.href} target="_blank" rel="noopener noreferrer">Google Scholar</a></p></div>}</TitleBlock>
   {feats.length > 0 && (
     <section class="sec b-sec b-feat" id="research">

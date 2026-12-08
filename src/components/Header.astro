@@ -20,12 +20,12 @@ const { up } = Astro.props;
   <a class="skip" href="#ip">skip to the page</a>
   {up ? (
     <div class="ih-way">
-      <a class="ih-name" href={url('/')} aria-label="zhenyuan lu, home"><span class="ih-ar" aria-hidden="true" set:html={arrowSvg('l')}></span><PixelWord text="zhenyuan lu" cell={1} ui class="ih-nm" /></a>
+      <a class="ih-name" href={url('/')} aria-label="zhenyuan lu, home"><span class="ih-ar" aria-hidden="true" set:html={arrowSvg('l')}></span><PixelWord text="zhenyuan lu" cell={1} ui class="ih-nm" /><span class="sr">zhenyuan lu</span></a>
       <PixelWord text="/" cell={1} ui colour="grey" class="ih-sl" />
-      <a class="ih-up" href={up.href} aria-label={`back to ${up.label}`}><span class="ih-ar ih-uar" aria-hidden="true" set:html={arrowSvg('l')}></span><PixelWord text={up.word} cell={1} ui class="ih-nm" /></a>
+      <a class="ih-up" href={up.href} aria-label={`back to ${up.label}`}><span class="ih-ar ih-uar" aria-hidden="true" set:html={arrowSvg('l')}></span><PixelWord text={up.word} cell={1} ui class="ih-nm" /><span class="sr">{up.word}</span></a>
     </div>
   ) : (
-    <a class="ih-name" href={url('/')} aria-label="zhenyuan lu, home"><span class="ih-ar" aria-hidden="true" set:html={arrowSvg('l')}></span><PixelWord text="zhenyuan lu" cell={1} ui class="ih-nm" /></a>
+    <a class="ih-name" href={url('/')} aria-label="zhenyuan lu, home"><span class="ih-ar" aria-hidden="true" set:html={arrowSvg('l')}></span><PixelWord text="zhenyuan lu" cell={1} ui class="ih-nm" /><span class="sr">zhenyuan lu</span></a>
   )}
   <div class="ih-fade"><Fader /></div>
 </header>

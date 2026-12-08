@@ -228,6 +228,8 @@ html:not(.js) .fader { display: none; }
 /* the footer, one line on one baseline in three parts (v2t, taste item 39; the owner, 2026-10-16): who made it, with
    a beating heart; where he is and what is next, at the column's centre; when it was last edited, at its right */
 .if { width: var(--cw); margin: 32px auto 0; padding-bottom: 48px; font-size: 13px; line-height: 20px; color: var(--grey); }
+/* over the line, the five doors as plain words (Footer.astro; the search round, 2026-12-08) */
+.if .f0 { margin-bottom: 8px; }
 .if .f1 { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: baseline; column-gap: 24px; }
 .if .f1 > :nth-child(2) { text-align: center; }
 .if .f1 > :nth-child(3) { text-align: right; pointer-events: none; }   /* (plain words: on a phone they never cover the next link's tap room over them) */

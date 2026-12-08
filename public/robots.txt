@@ -3,3 +3,6 @@ User-agent: *
 Allow: /
 
 Sitemap: https://zhenyuanlu.com/sitemap-index.xml
+# the sites of other repositories served under this domain, each with its own sitemap
+Sitemap: https://zhenyuanlu.com/courses/sitemap.xml
+Sitemap: https://zhenyuanlu.com/python-notebook/sitemap.xml

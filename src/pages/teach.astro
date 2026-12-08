@@ -69,7 +69,7 @@ const and = (a: string[]) => (a.length > 1 ? `${a.slice(0, -1).join(', ')} and $
 const langs = [...new Set(books.flatMap((b) => [/Python/.test(b.title) ? 'Python' : '', / in R$/.test(b.title) ? 'R' : ''].filter(Boolean)))];
 const description = `Courses taught by ${me.name}, ${me.suffix}, at Northeastern: ${and(courses.map((c) => c.code))}; and his open books${langs.length ? ` on ${and(langs)}` : ''}.`;
 ---
-<Base title="teach" description={description} path="/teach/" page="teach" ring="teach">
+<Base title="Teaching" description={description} path="/teach/" page="teach" ring="teach">
   <TitleBlock word="teach" />
   <section class="sec t-sec" id="courses">
     <div class="sec-m"></div>
