@@ -103,8 +103,8 @@ function setup() {
       gal.appendChild(P.el);
     });
     lay = { n, colW, gap, x0, list, top: STAGGER[n].map((s) => Math.round(U * s)) };
+    gal.classList.add('s-hung');   /* (first: the lazy photographs are out of the wall until it is hung, see.css) */
     place();
-    gal.classList.add('s-hung');
     if (keep && keep.parentNode !== off) keep.focus({ preventScroll: true });
     if (ro) { ro.disconnect(); ro.observe(gal); list.forEach((P) => ro.observe(P.el)); }
   }
@@ -167,6 +167,47 @@ function setup() {
     }, { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
     shown().forEach((P) => { if (!P.on) io.observe(P.el); });
   }
+  /* ---------- the first screen first (the speed plan's A3, 2026-12-09) ----------
+     Chrome fetches a lazy picture once it is within 1250px of the window, 2500px on a slow network: on a phone that
+     was the whole wall, 745 KB of photographs on slow 4G sharing the line with the first screen's. So in a phone's
+     wall (under 1000px) the lazy ones (s-lz: all but the first row, pages/see.astro FIRST_ROW) are out of it until
+     it is hung (see.css), and,
+     hung, a lazy photograph outside the window gives its files over to data attributes before the browser looks
+     again. It takes them back as it comes into the window, and, once the page has loaded (the first screen's
+     photographs all in), as it comes within a screen of it. Without script, and where this script comes after
+     see.css has shown the wall (late), every picture is the page's own, lazy as written */
+  const HELD = [['srcset', 'data-zl-srcset'], ['src', 'data-zl-src']];
+  let near = null;
+  function move(P, from, to) {
+    [P.el.querySelector('source'), P.img].forEach((el) => { if (el) HELD.forEach((h) => { if (el.hasAttribute(h[from])) { el.setAttribute(h[to], el.getAttribute(h[from])); el.removeAttribute(h[from]); } }); });
+  }
+  function wake(P) {
+    if (!P.held) return;
+    P.held = false;
+    if (near) near.unobserve(P.el);
+    move(P, 1, 0);
+  }
+  function watchNear(margin) {
+    if (near) near.disconnect();
+    near = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) wake(all[+e.target.getAttribute('data-n')]); }), { rootMargin: margin });
+    all.forEach((P) => { if (P.held) near.observe(P.el); });
+  }
+  function wait() {
+    if (!('IntersectionObserver' in window)) return;
+    const H = window.innerHeight;
+    all.forEach((P) => {
+      if (P.img.loading !== 'lazy' || P.el.parentNode === off) return;
+      const r = P.el.getBoundingClientRect();
+      if (r.top < H && r.bottom > 0) return;
+      P.held = true;
+      move(P, 0, 1);
+    });
+    if (!all.some((P) => P.held)) return;
+    window.addEventListener('beforeprint', () => all.forEach(wake), { once: true });   /* (a print has every photograph, as Chrome loads a lazy one for it) */
+    watchNear('0px');
+    const ahead = () => { if (all.some((P) => P.held)) watchNear('100% 0px'); };
+    if (document.readyState === 'complete') ahead(); else window.addEventListener('load', ahead, { once: true });
+  }
   /* arriving at a photograph (/see/#<name>, its page's close): hung, it comes into view below the sticky header, at
      once, with the focus */
   function arrive() {
@@ -181,10 +222,12 @@ function setup() {
   }
   /* (see.css's wait: a wall this script comes to after 3s is in sight already, as its plain grid. Hung now, it stays
      in sight: every photograph as it is, none faded out to come in again) */
-  if (getComputedStyle(gal).visibility === 'visible') all.forEach((P) => { P.on = true; P.el.classList.add('in', 'now'); });
+  const late = getComputedStyle(gal).visibility === 'visible';
+  if (late) all.forEach((P) => { P.on = true; P.el.classList.add('in', 'now'); });
   hang();
   watch();
   arrive();
+  if (!late && matchMedia('(max-width: 999px)').matches) wait();   /* (a phone's wall: see.css held its lazy ones back) */
   /* (a ?kind= the wall has no filter for: out of the address, the photograph named after the # kept) */
   if (asked && filter !== asked) swap(addr(WALL, filter) + location.hash);
   on('resize', () => {

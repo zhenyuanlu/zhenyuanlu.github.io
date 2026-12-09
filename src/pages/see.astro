@@ -9,7 +9,8 @@
 // place is its photograph's own shape, whole from top to bottom (the owner's rule; v2t cut Huh to 2:3), its focus point
 // (the YAML's focus) kept for a frame that must crop. The newest photograph is the page's main picture (fetchpriority
 // high); the first row (three on a desk; a phone's first two and its next) loads at once, the rest lazily (taste item
-// 23).
+// 23): with script, in a phone's wall, those (s-lz) wait until the wall is hung and then load as they come near, the
+// first screen's first (scripts/see/index.js, the speed plan's A3).
 // Above the wall a small filter, all · road trip · portrait (with script; ?kind= keeps it in the address).
 // Each photograph is a link to its own page (/see/<name>/, pages/see/[photo].astro); with script it opens the viewer
 // here, the address following it. Without script the wall is a plain grid of the photographs and their links. A link
@@ -40,7 +41,7 @@ const FIRST_ROW = 3;
   <div class="s-fl" role="group" aria-label="show">{FILTERS.map((f, n) => <>{n > 0 && <span class="s-dot" aria-hidden="true">·</span>}<button type="button" data-f={f.id} aria-pressed={f.id === 'all' ? 'true' : 'false'}>{f.label}</button></>)}</div>
   <section class="s-gal" aria-label="photographs">
     {list.map((P) => (
-      <a class="s-it" href={url(`/see/${P.name}/`)} id={P.name} data-n={P.n} data-kind={P.kind} data-w={P.w} data-h={P.h} data-full={P.full} data-full-avif={P.fullAvif} data-avg={P.avg} data-alt={P.ownAlt || undefined} aria-label={[P.title, P.place, P.year].filter(Boolean).join(', ')}>
+      <a class={P.n >= FIRST_ROW ? 's-it s-lz' : 's-it'} href={url(`/see/${P.name}/`)} id={P.name} data-n={P.n} data-kind={P.kind} data-w={P.w} data-h={P.h} data-full={P.full} data-full-avif={P.fullAvif} data-avg={P.avg} data-alt={P.ownAlt || undefined} aria-label={[P.title, P.place, P.year].filter(Boolean).join(', ')}>
         <span class="s-ph" style={`--avg:${P.avg};--w:${P.w};--h:${P.h}${P.focus !== '50% 50%' ? `;--fp:${P.focus}` : ''}`}><picture style="display:contents"><source type="image/avif" srcset={P.srcsetAvif} sizes={SIZES}><img src={P.src} srcset={P.srcset} sizes={SIZES} alt="" width={P.w} height={P.h} decoding="async" fetchpriority={P.n === 0 ? 'high' : undefined} loading={P.n >= FIRST_ROW ? 'lazy' : undefined}></picture></span>
         <span class="s-cap"><span class="s-t">{P.title}</span><span class="s-sep" aria-hidden="true"> | </span><span class="s-w">{where(P)}</span></span>
       </a>
