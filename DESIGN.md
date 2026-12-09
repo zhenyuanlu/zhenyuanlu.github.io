@@ -263,6 +263,12 @@ border.
 **Rule:** there is one graphic language: one pixel scale, one palette per drawing, one outline rule, three levels of
 detail, and light as flat tone steps. A drawing that reads as a placeholder icon at its full size is unfinished.
 
+**Rule (the owner's, 2026-12-08):** within a drawing, each material may take a ramp of three or four flat shades, lit
+from the upper left, with a checker of two of its shades only where they meet (the Mossmere method). The outline
+rule stays. Austin's three scenes are drawn so (the truck, the river, the neon sign); its base icon keeps its flat
+colours, where the checker read as grain at 2px. Measured by the redesign's `design/tools/pixel-measure.cjs` (flat
+share under 15%, mean one-colour patch under 5 cells for a 36-cell drawing), then judged by eye.
+
 **Rule:** a pixel picture is never scaled in motion. In hand it moves by 1px or changes colour.
 
 **Rule:** the home's road has one pixel for its city icons (36 × 36 cells), the traveller and the weather: 2px on a
