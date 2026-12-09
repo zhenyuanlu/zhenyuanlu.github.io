@@ -35,8 +35,9 @@ export function installPath(hm) {
       hm.RM = r(clamp(x + 30, 214, 236));
       var rm = onPx(hm.RM, f.left, f.width, W), lm = onPx(hm.LM, f.left, f.width, W), yl = onPx(y, f.top, f.height, H);
       var ry = underPx(hm.RYM, f.top, f.height, H);
-      flow.style.setProperty('--rm', rm);
-      flow.style.setProperty('--lm', lm);
+      /* (on the doors, the only boxes that use them: set on the frame they made the browser work out the style of
+         every box on the home again, about 25ms of a phone's first layout at 4x. A7) */
+      hm.doorSecs.forEach(function (el) { el.style.setProperty('--rm', rm); el.style.setProperty('--lm', lm); });
       var mm = r((hm.RAM + hm.RBM) / 2), head;
       if (x <= rm - 22) head = ' H' + r3(rm - 20) + ' C' + r3(rm - 9) + ' ' + yl + ' ' + rm + ' ' + r3(yl + 9) + ' ' + rm + ' ' + r3(yl + 20);
       else {

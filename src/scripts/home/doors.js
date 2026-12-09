@@ -429,21 +429,27 @@ export function installDoors(hm) {
     });
     doorsPaint();
   }
-  function snapAt(el, dpr, x0, y0) {
+  /* each one put at (x0, y0), then moved by the fraction its box stands off the grid there. All the puts, then all
+     the reads, then all the moves: one layout for every door, where each box cost one of its own (A7). Each box is
+     moved by its own place alone (a relative offset, or an absolute box's left and top), which moves no other */
+  function snapAll(L, dpr) {
     var g = gridOf(dpr);
-    el.style.translate = 'none';
-    el.style.left = r3(x0) + 'px'; el.style.top = r3(y0) + 'px';
-    var b = el.getBoundingClientRect();
-    el.style.left = r3(x0 + Math.round(b.left * g) / g - b.left) + 'px';
-    el.style.top = r3(y0 + Math.round(b.top * g) / g - b.top) + 'px';
+    L.forEach(function (q) { var s = q[0].style; s.translate = 'none'; s.left = r3(q[1]) + 'px'; s.top = r3(q[2]) + 'px'; });
+    var B = L.map(function (q) { return q[0].getBoundingClientRect(); });
+    L.forEach(function (q, i) {
+      var b = B[i], s = q[0].style;
+      s.left = r3(q[1] + Math.round(b.left * g) / g - b.left) + 'px';
+      s.top = r3(q[2] + Math.round(b.top * g) / g - b.top) + 'px';
+    });
   }
   function doorsSnap(dpr) {
-    var h = -bead.m * BK / 2 / dpr;
+    var h = -bead.m * BK / 2 / dpr, L = [];
     doors.forEach(function (d) {
-      if (d.W) snapAt(d.W.cv, dpr, 0, 0);
-      snapAt(d.st, dpr, h, h);
-      if (d.rd && !d.rd.hidden) snapAt(d.rd, dpr, 0, 0);
+      if (d.W) L.push([d.W.cv, 0, 0]);
+      L.push([d.st, h, h]);
+      if (d.rd && !d.rd.hidden) L.push([d.rd, 0, 0]);
     });
+    snapAll(L, dpr);
   }
   /* each block's reach from its station (the middle of its grey line): up to the top of its word's ink, down to the
      foot of its grey line; the layout keeps 12px between one block's grey line and the next block's word */
@@ -460,11 +466,11 @@ export function installDoors(hm) {
     var f = flow.getBoundingClientRect(), P = phone();
     if (!f.width) return;
     /* the station is level with the middle of the grey line */
-    function level() {
-      doors.forEach(function (d) {
+    function level() {   /* (every door read, then every door set: one layout, not one a door. A7) */
+      doors.map(function (d) {
         var lh = parseFloat(getComputedStyle(d.what).lineHeight) || 21;
-        d.sec.style.setProperty('--wc', r3(d.what.getBoundingClientRect().top - d.db.getBoundingClientRect().top + lh / 2) + 'px');
-      });
+        return r3(d.what.getBoundingClientRect().top - d.db.getBoundingClientRect().top + lh / 2) + 'px';
+      }).forEach(function (v, i) { doors[i].sec.style.setProperty('--wc', v); });
     }
     level();
     if (P) doors.forEach(function (d) { d.sec.style.setProperty('--sh', '0px'); });   /* a phone's runs are upright: nothing to step off */

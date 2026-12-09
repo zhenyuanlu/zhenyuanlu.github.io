@@ -81,6 +81,10 @@ html[data-grid] .flow { margin-left: calc(round(nearest, calc((100% - var(--fw))
 .flow > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .m { display: none; }
 .p { position: absolute; left: calc(var(--x) / 960 * 100%); top: calc(var(--y) / 900 * 100%); }
+/* (the engine snaps the home's drawings onto the device grid in batches, all moves and then all reads: A7, 2026-12-09.
+   That holds only while each box it moves moves no other: the places (.p), a city's button, frame and weather, a
+   station, the name's dot absolute; the word and name canvases, the red dot and the name's parts by relative offsets.
+   Put one of them in flow and the numbers change with the order: scripts/home/fit.js, doors.js, lettering.js) */
 .line { fill: none; stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; stroke-linecap: round; stroke-linejoin: round; }
 /* the places, in the line's units, of the page without script at 1440 x 900 (the draft's own; the script seats the
    doors and the road for the window there is): the name and the sentence, the five doors on the line, the five cities
