@@ -98,7 +98,7 @@ export function mountRace(root, races, opts) {
   /* (#/race/next with no season named: the next race's own season, next.js) */
   var SEAS = races.seasons || {}, YEARS = yearsOf(SEAS), DKEY = ymd(today), sub = [opts.season, opts.sub].filter(Boolean).join('/');
   var NXY = (nextRace(races, today) || {}).season || null;
-  try { shown = makePage(root, { sub: sub, today: today }, asked(SEAS, YEARS, sub, NXY), DKEY, host); } catch (e) { host.fail(e); }
+  try { shown = makePage(root, { sub: sub, today: today, slice: true }, asked(SEAS, YEARS, sub, NXY), DKEY, host); } catch (e) { host.fail(e); }
 
   /* ---- the other season made ready out of sight (the speed round, 2026-10-16) ----
      The switch to a season not yet shown made its page there and then: one task of 0.15 to 0.6s on a phone four times

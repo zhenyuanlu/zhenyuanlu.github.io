@@ -213,6 +213,7 @@ export function installInput(pg) {
      same frames: a frame's callbacks run before it is drawn) */
   function onStage() {
     cancelAnimationFrame(S.xf);
+    if (pg.busy && pg.busy()) return;   /* (a first landing still being laid out paints in the stage of its end) */
     var t0 = performance.now(), fading = document.documentElement.classList.contains('xf');
     S.xf = requestAnimationFrame(function f(now) { pg.paint(); S.xf = fading && now - t0 < 320 ? requestAnimationFrame(f) : 0; });
   }
