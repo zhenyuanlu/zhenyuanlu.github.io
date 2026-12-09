@@ -12,3 +12,12 @@ declare module 'virtual:zl-live' {
   const modules: Record<string, () => Promise<{ default: unknown }>>;
   export default modules;
 }
+/** the home's pixel art, packed (src/integrations/home-art.mjs): what it draws at rest, and its scenes, later */
+declare module 'virtual:zl-home-art' {
+  const art: Record<string, unknown>;
+  export default art;
+}
+declare module 'virtual:zl-home-art-scenes' {
+  const art: Record<string, unknown>;
+  export default art;
+}

@@ -18,6 +18,7 @@ import { rehypeArticle } from './src/plugins/rehype-article.mjs';
 import { rehypeCode } from './src/plugins/rehype-code.mjs';
 import { postMedia } from './src/integrations/post-media.mjs';
 import { modulePreload } from './src/integrations/modulepreload.mjs';
+import { homeArt } from './src/integrations/home-art.mjs';
 import { pictureSources } from './src/integrations/picture-sources.mjs';
 import { draftSlugs, postDays } from './src/lib/drafts.mjs';
 
@@ -105,7 +106,7 @@ export default defineConfig({
   vite: {
     // nothing inlined as a data: address (KaTeX's smallest fonts were): the CSP allows fonts and pictures from the site only
     build: { assetsInlineLimit: 0 },
-    plugins: [liveFigures()],
+    plugins: [liveFigures(), homeArt()],
     // the drafts flag and the build's own date reach the pages through these
     define: {
       'import.meta.env.ZL_DRAFTS': JSON.stringify(DRAFTS ? '1' : ''),
