@@ -7,7 +7,7 @@
 // (design/assets/v2ac/race.js); each comment is the draft's own.
 import { faceOf, half, hdOn, hdRows, skyPlan } from './art.js';
 import { css, tint } from './colour.js';
-import { BIB, FADE, FLAG_DOWN, FLAG_H, FLAG_UP, GAIT, NIGHTW, PENNANT, PENNANT2, SCARF, SKY, STAND, STRIDE } from './consts.js';
+import { BIB, FADE, FLAG_DOWN, FLAG_H, FLAG_UP, GAIT, NIGHTW, PENNANT, PENNANT2, PENNANT2_SHADE, PENNANT_SHADE, SCARF, SKY, STAND, STRIDE } from './consts.js';
 import { clamp, polyLen } from './util.js';
 
 export function installScenes(pg) {
@@ -317,7 +317,7 @@ export function installScenes(pg) {
     if (!plan) return;
     var t = pg.still() ? 3 : act.step, taken = {};
     function cell(x, y, col) { if (x < 0 || y < 0 || x >= RW || y >= H || plan.bad[y * RW + x] || taken[y * 999 + x]) return; c.fillStyle = col; c.fillRect((x0 + x) * u, (y0 + y) * u, u, u); taken[y * 999 + x] = 1; }
-    plan.glyphs.forEach(function (g) { g.G.forEach(function (r, j) { for (var i = 0; i < r.length; i++) if (r[i] === '#' || r[i] === 'u') cell(g.x + i, g.y + j, r[i] === 'u' ? K.wx.under : K.wx[g.col]); }); });
+    plan.glyphs.forEach(function (g) { g.G.forEach(function (r, j) { for (var i = 0; i < r.length; i++) if (r[i] !== '.') cell(g.x + i, g.y + j, r[i] === 'u' ? K.wx.under : r[i] === 'M' ? K.wx.mid : r[i] === 'd' ? K.wx.shade : K.wx[g.col]); }); });
     if (wx === 'overcast-wind') {
       for (var n = 0; n < 3; n++) {
         var yy = 3 + (n % 2), xs = ((n * 9 - t) % (RW + 6) + (RW + 6)) % (RW + 6) - 3;
@@ -387,7 +387,7 @@ export function installScenes(pg) {
   function drawFlag(c, F, K) {
     var P = F.P, q = P.sq, u = pg.L.u, fl = P.flag || { side: 1, dir: 1, h: FLAG_H, off: 0 }, x = fl.side > 0 ? q.x1 + (fl.off || 0) : q.x0 - (fl.off || 0), top = Math.max(1, Math.round(fl.h * Math.min(1, F.f))), cells = [], i, j;
     for (j = 1; j <= top; j++) cells.push([x, q.y0 - j, 0]);
-    PENNANT.forEach(function (n, r) { var y = q.y0 - top + r; if (y < q.y0) for (i = 1; i <= n; i++) if (top >= fl.h || !pg.solidAt(x + fl.dir * i, y)) cells.push([x + fl.dir * i, y, 1]); });
+    PENNANT.forEach(function (n, r) { var y = q.y0 - top + r; if (y < q.y0) for (i = 1; i <= n; i++) if (top >= fl.h || !pg.solidAt(x + fl.dir * i, y)) cells.push([x + fl.dir * i, y, (PENNANT_SHADE[r] || '')[fl.dir > 0 ? i - 1 : n - i]]); });
     var set = {};
     cells.forEach(function (p) { set[p[0] + ',' + p[1]] = 1; });
     c.fillStyle = K.bgC;
@@ -399,7 +399,11 @@ export function installScenes(pg) {
         c.fillRect(X * u, Y * u, u, u);
       }
     });
-    if (!hdOn(u)) { cells.forEach(function (p) { c.fillStyle = p[2] ? K.red : K.inkC; c.fillRect(p[0] * u, p[1] * u, u, u); }); return; }
+    /* (the pennant's cells in its three reds, PENNANT_SHADE / PENNANT2_SHADE, lit from the upper left as every picture:
+       flying right, L near the pole's top and D on its free edge; flying left, each row read from its tip, so L at the
+       tip's top and D along the pole (the owner, 2026-12-10: "改成永远左上光")) */
+    function shadeOf(ch) { return ch === 'L' ? K.redL : ch === 'D' ? K.redD : ch === 0 ? K.inkC : K.red; }
+    if (!hdOn(u)) { cells.forEach(function (p) { c.fillStyle = shadeOf(p[2]); c.fillRect(p[0] * u, p[1] * u, u, u); }); return; }
     /* (big screens: in half cells, on its own cells' paper: a slim pole on the pennant's side of its cell, a cap the
        cell's width on its top, the pennant's edge a straight diagonal; rising, as at 1x, over no road or picture) */
     c.fillStyle = K.bgC;
@@ -408,13 +412,13 @@ export function installScenes(pg) {
     c.fillStyle = K.inkC;
     half(c, 0, 0, u, px, ty, 1, 2 * top);
     half(c, 0, 0, u, 2 * x, ty, 2, 1);
-    c.fillStyle = K.red;
     PENNANT2.forEach(function (n, r) {
       var y = ty + r;
       if (y >= 2 * q.y0) return;
       for (i = 1; i <= n; i++) {
         var X = fl.dir > 0 ? px + i : px - i;
         if (top < fl.h && pg.solidAt(X >> 1, y >> 1)) continue;
+        c.fillStyle = shadeOf((PENNANT2_SHADE[r] || '')[fl.dir > 0 ? i - 1 : n - i]);
         half(c, 0, 0, u, X, y);
       }
     });

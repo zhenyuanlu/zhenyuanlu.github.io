@@ -41,11 +41,24 @@ export var DISC = ['.###.', '#####', '#####', '#####', '.###.'], RING = ['.###.'
    one, all on whole device pixels */
 export var HD_MIN = 4;
 
-export var DISC2 = ['...####...', '.########.', '.########.', '##########', '##########', '##########', '##########', '.########.', '.########.', '...####...'];
+/* (2026-12-09, B6, the owner: "只大屏 HD 用 B"; d-20261209-race-fine: in HD the disc takes a lit arc at its upper left
+   (l, its fill mixed MED_LIT toward white) and a shaded arc at its lower right (d, MED_SHADE toward black); the 1x disc
+   stays flat) */
+export var DISC2 = ['...####...', '.########.', '.##ll####.', '##ll######', '##l#######', '#######d##', '######dd##', '.####dd##.', '.########.', '...####...'];
+
+export var MED_LIT = 0.38, MED_SHADE = 0.2;
 
 export var RING2 = ['...####...', '.########.', '.##....##.', '##......##', '##......##', '##......##', '##......##', '.##....##.', '.########.', '...####...'];
 
 export var PENNANT2 = [8, 7, 6, 5, 4, 3];
+
+/* (B6, d-20261209-race-fine: the pennant's cells, row by row from the pole out: r the red, L lit near the pole's top
+   (the red mixed FLAG_LIT toward white, FLAG_LIT_NIGHT by night), D its free edge in shade (FLAG_SHADE toward black);
+   PENNANT_SHADE at 1x, PENNANT2_SHADE in HD, each row as long as PENNANT's or PENNANT2's; a pennant flying left reads
+   each row from its tip, so the light stays at the upper left) */
+export var PENNANT_SHADE = ['LLrr', 'LrD', 'rD'], PENNANT2_SHADE = ['LLLrrrrD', 'LLrrrrD', 'LrrrrD', 'rrrrD', 'rrrD', 'DDD'];
+
+export var FLAG_LIT = 0.28, FLAG_LIT_NIGHT = 0.22, FLAG_SHADE = 0.22;
 
 /* colours that are not the stage's tokens follow it as v7b graded them: dusk warms, night cools */
 export var PAPER = { day: [252, 252, 250], dusk: [243, 236, 227], night: [19, 20, 24] };
@@ -72,11 +85,14 @@ export var SKY = 5;
 
 export var G_SUN = ['..###..', '.#####.', '#######', '#######', '#######', '.#####.', '..###..'], G_LOW = ['..###..', '.#####.', '#######'];
 
-export var G_MOON = ['.##..', '##...', '##...', '##..#', '.###.'];
+/* (B6, d-20261209-race-fine: the moon's inner edge in shade, d: its colour mixed WX_SHADE toward the paper; a cloud's
+   lower right in M, halfway between the cloud and its under side; the overcast bar's dips in M too. The sun and the
+   low sun stay plain: a paler core read as a ring or a cross) */
+export var G_MOON = ['.##..', '#d...', '#d...', '#d..#', '.###.'], WX_SHADE = 0.4;
 
-export var G_CLOUD = ['..##...', '.#####.', '#######', '.uuuuu.'], G_PUFF = ['.##.', '####', 'uuuu'];
+export var G_CLOUD = ['..##...', '.####M.', '####MMM', '.uuuuu.'], G_PUFF = ['.##.', '###M', 'uuuu'];
 
-export var G_OVER = ['.##...###...##..##...###...##...', '################################', 'uuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuu'];
+export var G_OVER = ['.##...###...##..##...###...##...', 'M##MMM###MMM##MM##MMM###MMM##MMM', 'uuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuu'];
 
 export var WXC = {
   sun: { day: '#f7d36a', dusk: '#e2693a', night: '#efdc9c' },
