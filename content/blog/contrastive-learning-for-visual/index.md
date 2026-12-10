@@ -41,7 +41,7 @@ To improve performance in visual feature representation from photos or videos fo
 
 Large-scale dataset collection and annotation are time-consuming and costly. To avoid time-consuming and costly data annotations, a number of self-supervised learning methods have recently been developed to learn visual representations from massive unlabeled photos or videos that are not involved in human annotations. One frequent way of learning such visual representations is to propose a pretext task for the neural network to perform with. Here, we leverage contrastive learning to focus on the pretext task.
 
-![](./1.jpg "Left: Drawing of a dollar bill from memory. Right: Drawing subsequently made with a dollar bill present. Image source: Epstein, 2016."){#fig:dollar}
+![Two drawings of a one-dollar bill: from memory, a bare outline with a portrait and “ONE DOLLAR”; copied from a real bill, every seal, number and border.](./1.jpg "Left: Drawing of a dollar bill from memory. Right: Drawing subsequently made with a dollar bill present. Image source: Epstein, 2016."){#fig:dollar}
 
 Consider Robert Epstein's experiment, in which the goal is to encourage participants to draw a detailed representation of a one-dollar bill (@fig:dollar). The image sketched for the dollar bill from memory is depicted in the figure on the left. While the dollar bill is presented, the correct figure is precisely drawn. As a result, the drawing produced by memory differs significantly from the drawing produced by the target presented [@epstein2016]. Regardless of how dissimilar these two pictures are, they share common representations such as Mr. Washington's figure, the one-dollar inscription, and others. Humans can comprehend that these two drawings depict the same target, one dollar. But what if we let the machine guess whether they are from the same image, which may require a representation based on a pair of positive sample pairs: a drawing and a dollar bill, and a pair of negative sample pairs: a random other drawing and a dollar bill. This is the concept of contrastive learning, which has lately been expanded to various algorithms.
 
@@ -91,7 +91,7 @@ where $$D=\{P_i\}_{i=0}^N$$ is $$N$$ training dataset with pseudo labels $P_i$.
 
 Machine learning algorithms can be classified statistically into generative and discriminative models. The generative method computes $$p(X|y)$$ given the joint distribution $$P(X,Y)$$, $$X$$ as the input variables, and $$Y$$ as the labels, whereas the discriminative method computes $$p(Y|x)$$. For a long time, most academics felt that developing models that understood the relationship between x was the only way to achieve representation learning.
 
-![](./cover.webp "simCLR Framework for a pair of positive samples."){-}
+![SimCLR: one photo of a dog becomes two augmented views; each passes through an encoder f and a projection head g, and training makes the two outputs agree.](./cover.webp "simCLR Framework for a pair of positive samples."){-}
 
 Some recent contrastive learning studies (e.g., SimCLR, Deep InfoMax) demonstrate that discriminative models have the potential for representation learning [@pmlr-v119-chen20j]. The most prevalent method in contrastive learning is Noise Contrastive Estimation (NCE), which is structured as:
 
@@ -99,7 +99,7 @@ $$L=\mathbf{E}_{x, x^+, x^-}[-log(\frac{e^{f(x)^T f(x^+)}}{e^{f(x)^T f(x^+)}+e^{
 
 where $$x^+$$ is identical to $$x$$, $$x^-$$ is not, and $$f$$ is the encoder. In actuality, the similarity estimation and encoder may differ from instance to case.
 
-![](./2.jpg "Self-supervised representation learning performance on ImageNet top-1 accuracy."){#fig:imagenet max=70%}
+![ImageNet top-1 accuracy against model size: 2018 methods near 50%, 2019 ones at 59 to 69%, and 2020 ones such as SimCLR and BYOL at 69 to 79%, beside supervised (76%).](./2.jpg "Self-supervised representation learning performance on ImageNet top-1 accuracy."){#fig:imagenet max=70%}
 
 @fig:imagenet shows the performance of self-supervised representation learning on ImageNet top-1 accuracy, using the linear classification technique. The capacity of self-supervised learning to extract features is fast nearing that of the supervised technique (ResNet50). All of the models listed above, with the exception of BigBiGAN, are contrastive self-supervised learning approaches [@Liu_2021].
 
@@ -107,11 +107,11 @@ where $$x^+$$ is identical to $$x$$, $$x^-$$ is not, and $$f$$ is the encoder. I
 
 #### Instant Discrimination
 
-![](./3.jpg "Color transformation as pretext task."){#fig:color max=30%}
+![Four copies of one photo of a dog: the original, with noise, blurred, and tinted green. The colours change; the dog does not.](./3.jpg "Color transformation as pretext task."){#fig:color max=30%}
 
 Color transformation produces basic transformations of color levels in an image, such as gaussian blurring, Gaussian noise, color distortion, grayscale conversion, and so on (@fig:color). One example of how a model learns to distinguish similar images with different hues [@pmlr-v119-chen20j]. The authors of this SimCLR study emphasize the relevance of a positive sample by offering data augmentation in ten different forms (@fig:views). This data augmentation uses multiple perspectives to augment the positive pairs. SimCLR chooses $$N$$, 8196 as the batch size.
 
-![](./4.jpg "Ten different views adopted by SimCLR."){#fig:views}
+![The original photo of a dog and nine changes of it: crop, crop and flip, grey, colour jitter, rotation, cutout, Gaussian noise, Gaussian blur and Sobel edges.](./4.jpg "Ten different views adopted by SimCLR."){#fig:views}
 
 The pairwise contrastive loss is defined as:
 
@@ -129,11 +129,11 @@ The global-local contrast, also known as the context-instance contrast, is parti
 
 - Jigsaw Puzzle
 
-![](./5.jpg "One example of a Jigsaw puzzle."){#fig:jigsaw max=80%}
+![A photo of a tiger cut into a 3 by 3 grid of tiles, (a) in order and (b) shuffled; the model learns by putting each tile back in its place.](./5.jpg "One example of a Jigsaw puzzle."){#fig:jigsaw max=80%}
 
 @fig:jigsaw depicts the original image (a) and the reshuffled image (b), which is the positive sample to the (a). Solving Jigsaw puzzles is a challenge in learning local features from a global (e.g. original image) using an unsupervised method. The general process of this algorithm is to estimate the encoder to determine the right relative location of the reshuffled patches from a picture. The original image is fixed as an anchor in contrastive learning, and the augmentation of the original image is generated by reshuffled patches as positive samples. The remaining images/content were then viewed as negative samples to the original image (Misra and van der Maaten 2019). Predict relative position was another related method [@10.1109/ICCV.2015.167], and image rotation [@gidaris2018unsupervised] are demonstrated in (@fig:spatial).
 
-![](./6.jpg "Three main methods for spatial contrast: predict relative position, rotation, and Jigsaw."){#fig:spatial}
+![One photo of an elephant used three ways: guess where one patch sits next to another (top right), guess how far the image was turned, and solve a 2 by 2 jigsaw.](./6.jpg "Three main methods for spatial contrast: predict relative position, rotation, and Jigsaw."){#fig:spatial}
 
 - Frame Order Based
 
@@ -147,23 +147,23 @@ $$l_{i,j}=-log \frac{exp(sim(\hat{z_i}, \hat{z_j})/\tau)}{\sum_{k=1}^{2N}1_{[k\n
 
 where $$z_i$$,$$z_i'$$ are the encoded representation of the two augmentations of clips of the i-th input video. The InfoNCE contrastive loss is denoted as $$L=1/N \sum_{i=1}^N L_i sim(u,v)=(u^T v)/(\|u\|_2 \|v\|_2 )$$ is the inner product between normalized vectors. The positive pairs are two augmentations of the clips from the same frames (video).
 
-![](./7.jpg "Overview of the proposed spatiotemporal Contrastive Video Representation Learning (CVRL) framework."){#fig:cvrl}
+![CVRL: two clips from one video, a sampled time apart, are augmented and encoded by a 3D CNN; clips of the same video attract, clips of different videos repel.](./7.jpg "Overview of the proposed spatiotemporal Contrastive Video Representation Learning (CVRL) framework."){#fig:cvrl}
 
 The authors sample a temporal interval from a monotonically declining distribution from a raw video. The temporal interval is the number of frames between the start positions of two clips, and this interval is used to sample two segments from a video. The clips are then subjected to a temporally consistent spatial augmentation before being fed into a 3D backbone with an MLP head [@qian2020].
 
 - Future Prediction
 
-![](./8.jpg "Contrastive Predictive Coding."){#fig:cpc}
+![CPC on an audio wave: each slice is encoded as z, an autoregressive model sums the past into c_t, and c_t predicts the codes of the next four slices.](./8.jpg "Contrastive Predictive Coding."){#fig:cpc}
 
 Future prediction is the most often used strategy for evaluating future or missing information in data that varies over time. This method is frequently used with sequential data, such as sensor data, video, and so on. The task's purpose is to estimate information for the next time-stamp given a series of previous ones. One study creates a strategy for compressing high-dimensional data to low-dimensional latent space [@Oord2018]. To summarize the information from the latent embedding space, auto-regressive models were used. The latent representation $C t$ is then created, as seen in @fig:cpc.During the task of predicting future information, the future information and $C t$ are encoded into a compressed vector representation that keeps the mutual information separate from the original information. Although @fig:cpc shows a strategy for dealing with an audio signal, same method may also be used for dealing with movies, photos, or text, etc. [@Oord2018].
 
 #### View Prediction
 
-![](./10.gif "Representation from video frames."){#fig:tcn-views max=60%}
+![An animation: a hand pours a drink from a can into a glass, filmed from the side; beside it, a robot arm that learned only by watching pours beads into a cup.](./10.gif "Representation from video frames."){#fig:tcn-views max=60%}
 
 One recent study used a view prediction task on numerous views of the same video frame [@TCN2017]. The purpose of this study is to imitate people by watching humans from a third-person perspective without human-annotation labels. The authors suggest such an algorithm for learning representation and robotic behavior from unlabeled films captured from several perspectives (1st and 3rd person) (@fig:tcn-views). To imitate human behavior, an invariant representation that captures the interactions between the robot's hands or grippers and the environment around them, the item, and human body signal was necessary.
 
-![](./10.jpg "Representation from video frames."){#fig:tcn}
+![Two cameras film a person pouring; frames of the same moment from both views are pulled together, a later frame is pushed away, and a robot arm copies the pour.](./10.jpg "Representation from video frames."){#fig:tcn}
 
 @fig:tcn shows the model's use of Time-Contrast Network (TCN) to learn the difference between similar-looking images in various time steps (red rectangle, @fig:tcn) and the difference between different-looking images at the same time frame (in the blue rectangle, @fig:tcn). This information allows their algorithm to detect traits that change over time rather than across distinct views.
 
