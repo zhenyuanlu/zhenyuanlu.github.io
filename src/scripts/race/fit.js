@@ -264,6 +264,9 @@ export function installFit(pg) {
     if (el && !el.hidden) el.focus({ preventScroll: true });
   }
   function onResize() {
+    /* (under a landing in slices the page is half laid out: measure would clear its padding and same2 would compare
+       with a half-made grid; the landing begins again instead, page.js) */
+    if (pg.busy && pg.busy()) { pg.full(); return; }
     var g = measure();
     if (!same2(g)) { var k = focusKey(); pg.full(); focusAgain(k); return; }
     relayout(g);

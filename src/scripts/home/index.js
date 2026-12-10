@@ -35,7 +35,7 @@
 // Nothing is left behind by destroy(): no listener on the document or the window, no timer, no frame asked for. The
 // frame's own (html[data-grid], --dwx: scripts/site.js sets them on every page) stay as they are.
 import { reduced as hubReduced, phone as hubPhone } from '../hub.js';
-import { ACT2, ALTI, DATA, WXD, sceneOf } from './art.js';
+import { ACT2, ALTI, DATA, WXD, loadScenes, sceneOf, scenesFailed, scenesIn } from './art.js';
 import { dateOf, homeData } from './model.js';
 import { installLight } from './light.js';
 import { installInput } from './input.js';
@@ -119,7 +119,7 @@ export function mountHome(root, data, opts) {
   hm.saidText = D.name.said;   /* (the page's own, #said's data-say and the name's data-label, come first: name.js) */
   hm.nameLabel = D.name.label;
   /* the art */
-  hm.DATA = DATA; hm.ALTI = ALTI; hm.WXD = WXD; hm.ACT2 = ACT2; hm.sceneOf = sceneOf;
+  hm.DATA = DATA; hm.ALTI = ALTI; hm.WXD = WXD; hm.ACT2 = ACT2; hm.sceneOf = sceneOf; hm.scenesIn = scenesIn; hm.scenesFailed = scenesFailed; hm.loadScenes = loadScenes;
   /* the home's elements (render.js) */
   function q(s) { return flow.querySelector(s); }
   hm.dot = q('.o');
@@ -149,6 +149,10 @@ export function mountHome(root, data, opts) {
     if (printed.cls == null) flow.removeAttribute('class'); else flow.className = printed.cls;
     flow.removeAttribute('data-live');
   }
+  /* the scenes, shown only in hand, asked for as the mount begins: the engine's own files have come by now, so they
+     take the line after them, and they come in while the home is laid out and drawn (a city taken in hand before
+     they are here waits for them: cities.js) */
+  loadScenes();
   try {
     /* (the mark the sheet waits for before it shows the home: home.css) */
     flow.setAttribute('data-live', '');

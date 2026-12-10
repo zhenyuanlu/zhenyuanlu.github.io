@@ -31,7 +31,17 @@ html.js #inner .s-gal.s-hung .s-it { position: absolute; }
 html.js #inner .s-gal:not(.s-hung) { visibility: hidden; min-height: 100vh; max-height: 100vh; overflow: hidden; animation: s-late 0s 3s forwards; }
 html.js #inner .s-gal:not(.s-hung) .s-it { animation: s-late-at 0s 3s forwards; }
 html.js #inner .s-gal:not(.s-hung) .s-it :is(img, .s-cap) { animation: s-late-in 0s 3s forwards; }
-@keyframes s-late { to { visibility: visible; max-height: none; overflow: visible; } }
+/* (and, in a phone's wall (under 1000px, two columns), its lazy photographs (s-lz) out of it until then: Chrome
+   fetches a lazy picture well ahead of the window, a clipped one too, and on a phone that was every one, before the
+   script could tell which are in the first screen (scripts/see/index.js, the speed plan's A3). A desk's first screen
+   holds two rows, so it keeps them, and the fetch they start at once. Shown with the plain grid after 3s through
+   --s-lz, which the wall's own animation sets: an element that is display: none runs no animation of its own, and
+   one shown starts its animations then, so theirs wait no more) */
+@media (max-width: 999px) {
+  html.js #inner .s-gal:not(.s-hung) .s-lz { display: var(--s-lz, none); }
+  html.js #inner .s-gal:not(.s-hung) .s-lz, html.js #inner .s-gal:not(.s-hung) .s-lz :is(img, .s-cap) { animation-delay: 0s; }
+}
+@keyframes s-late { to { visibility: visible; max-height: none; overflow: visible; --s-lz: block; } }
 @keyframes s-late-at { to { transform: none; } }
 @keyframes s-late-in { to { opacity: 1; } }
 /* a place: as wide as its column, every photograph one width (the owner, 2026-10-19; the script's width, in whole

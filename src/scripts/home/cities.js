@@ -53,11 +53,12 @@ export function installCities(hm) {
     }
     return { G: G, W: W, H: H, w: sw, S: S, idx: idx, line: line, sil: sil, n: cells.length, ordL: order(false), ordR: order(true) };
   }
-  /* a city's frame: the icon's 36 x 36, or larger where one of its scenes' subjects is */
+  /* a city's frame: the icon's 36 x 36, or larger where one of its scenes' subjects is (the scenes' sizes come with
+     the icons, DATA.sizes, the scenes themselves later: art.js) */
   function frameSize(id) {
     var G = DATA.icons[id].co.length, W = G, H = G, S = DATA.scenes && DATA.scenes[id];
     if (S) ['day', 'dusk', 'night'].forEach(function (sg) {
-      var A = S[sg] && ALTI[S[sg].icon];
+      var A = S[sg] && (ALTI[S[sg].icon] || (DATA.sizes || {})[S[sg].icon]);
       if (A) { W = Math.max(W, A.w || G); H = Math.max(H, A.h || G); }
     });
     return [W, H];
@@ -152,7 +153,17 @@ export function installCities(hm) {
     raf = busy ? hm.raf(tick) : 0;
   }
   function run() { if (!raf) raf = hm.raf(tick); }
-  function hold(i) {
+  /* a city taken in hand before the scenes have come (they are asked for as the mount begins: index.js) waits for
+     them, unless let go first; after a failed try it warms as its own icon at once, the scenes asked for again */
+  var wanted = -1;
+  function hold(i, anyway) {
+    if (!anyway && !hm.scenesIn() && hm.scenesFailed()) hm.loadScenes();
+    else if (!anyway && !hm.scenesIn()) {
+      wanted = i;
+      hm.loadScenes().then(function () { if (wanted === i && !hm.dead) { wanted = -1; hold(i, true); } });
+      return;
+    }
+    wanted = -1;
     cities.forEach(function (o) { if (o.i !== i) letGo(o.i); });
     var st = cities[i], now = performance.now();
     if (st.mode === 'held') return;
@@ -190,6 +201,7 @@ export function installCities(hm) {
   }
   function letGo(i) {
     var st = cities[i];
+    if (wanted === i) wanted = -1;
     if (st.mode !== 'held') return;
     var now = performance.now();
     hm.caf(st.lr);
@@ -240,7 +252,7 @@ export function installCities(hm) {
     hm.listen(b, 'focus', function () { if (hm.kbd(b)) hold(st.i); });
     hm.listen(b, 'blur', function () { if (hm.pointer === 'touch' || !b.matches(':hover')) letGo(st.i); });
     /* touch: a tap visits the city; tapping it again, or anywhere else, lets it cool */
-    hm.listen(b, 'click', function () { if (hm.pointer === 'touch') { if (st.mode === 'held') letGo(st.i); else hold(st.i); } });
+    hm.listen(b, 'click', function () { if (hm.pointer === 'touch') { if (st.mode === 'held' || wanted === st.i) letGo(st.i); else hold(st.i); } });
     /* left / right walk along the road */
     hm.listen(b, 'keydown', function (e) {
       var j = e.key === 'ArrowRight' ? st.i + 1 : e.key === 'ArrowLeft' ? st.i - 1 : -1;

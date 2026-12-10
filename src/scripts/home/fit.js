@@ -147,16 +147,21 @@ export function installFit(hm) {
   }
   /* ---------- layout ---------- */
   var wasPhone = phone();
-  /* nudge an element onto the device-pixel grid, so its cells stay square and even */
-  function snap(el, dpr) {
-    /* big screens (2026-10-09): by its own place, not a translate (the browser snaps a box before it applies a
-       transform, so a fraction there moved the cells off the grid again): an absolute box takes the fraction as its
-       margins, any other as a relative offset */
-    var s = el.style, abs = getComputedStyle(el).position === 'absolute';
+  /* nudge elements onto the device-pixel grid, so their cells stay square and even. In two halves, so a whole row of
+     them costs the browser one layout, not one each (A7): snapFrom takes each back to its own place (abs: its
+     margins, else a relative offset), snapTo moves it by the fraction its box then stands off the grid. (The boxes must not move one another: absolute
+     boxes and relative offsets, as the cities' frames are.)
+     big screens (2026-10-09): by its own place, not a translate (the browser snaps a box before it applies a
+     transform, so a fraction there moved the cells off the grid again): an absolute box takes the fraction as its
+     margins, any other as a relative offset */
+  function snapFrom(el, abs) {
+    var s = el.style;
     s.translate = 'none';
     if (abs) s.marginLeft = s.marginTop = '0px';
     else { s.position = 'relative'; s.left = s.top = '0px'; }
-    var b = el.getBoundingClientRect(), dx = (Math.round(b.left * dpr) - b.left * dpr) / dpr, dy = (Math.round(b.top * dpr) - b.top * dpr) / dpr;
+  }
+  function snapTo(el, abs, b, dpr) {
+    var s = el.style, dx = (Math.round(b.left * dpr) - b.left * dpr) / dpr, dy = (Math.round(b.top * dpr) - b.top * dpr) / dpr;
     if (abs) { s.marginLeft = dx + 'px'; s.marginTop = dy + 'px'; }
     else { s.left = dx + 'px'; s.top = dy + 'px'; }
   }
@@ -228,15 +233,25 @@ export function installFit(hm) {
     wasPhone = phone();
     [2, 3, 1].forEach(function (n, j) { hm.walker.el.style.setProperty('--h' + (j + 1), -n * hm.U + 'px'); });   /* big screens: in full, whole device px */
     var c = hm.U, words = hm.doors.map(function (d) { return d.db.getBoundingClientRect(); });
-    hm.cities.forEach(function (st) {
+    /* the cities in phases, every city's writes and then every city's reads, so the browser lays the page out three
+       times here, not four times a city (A7, 2026-12-09: about 30ms of a phone's first layout at 4x). The cities are
+       absolute boxes, each its own: nothing one city is given moves another, so every number is as it was city by city */
+    var C = hm.cities, cvs = C.map(function (st) { return st.ctx.canvas; });
+    var abs = cvs.map(function (cv) { return getComputedStyle(cv).position === 'absolute'; });
+    C.forEach(function (st, i) {
       /* big screens (2026-10-09): the city's button centred on its place in layout (a margin of half its width) instead
          of by its translateX(-50%), which is a fraction of a pixel whenever the name is wider than the icon: a canvas
          under a transform of a fraction was drawn off the grid however it was nudged (Okinawa's icon at 3000 x 1300) */
       var bs = st.b.style;
       bs.transform = 'none'; bs.marginLeft = '0px';
-      bs.marginLeft = -st.b.getBoundingClientRect().width / 2 + 'px';
-      snap(st.ctx.canvas, dpr);
-      var s = st.wx.style, p = st.li.getBoundingClientRect(), gy0 = 0;
+      snapFrom(cvs[i], abs[i]);
+    });
+    var bw = C.map(function (st) { return st.b.getBoundingClientRect().width; });
+    C.forEach(function (st, i) { st.b.style.marginLeft = -bw[i] / 2 + 'px'; });
+    var cb = cvs.map(function (cv) { return cv.getBoundingClientRect(); }), lb = C.map(function (st) { return st.li.getBoundingClientRect(); }), rw = root.clientWidth;
+    C.forEach(function (st, i) {
+      snapTo(cvs[i], abs[i], cb[i], dpr);
+      var s = st.wx.style, p = lb[i], gy0 = 0;
       var ox = Math.round(p.left * dpr) / dpr - p.left, oy = Math.round(p.top * dpr) / dpr - p.top;
       s.left = r3(hm.BOX.x0 * c + ox) + 'px'; s.top = r3(hm.BOX.y0 * c + oy) + 'px'; s.width = r3(hm.BW * c) + 'px'; s.height = r3(hm.BH * c) + 'px';
       /* on a short screen a door's words can come down near the road: the weather's top edge stays below them */
@@ -246,7 +261,7 @@ export function installFit(hm) {
       });
       st.gy0 = clamp(gy0, 0, hm.BH);
       var cl = p.left + ox;
-      st.limR = Math.floor((root.clientWidth - cl) / c) - 1; st.limL = Math.floor(cl / c) - 1;
+      st.limR = Math.floor((rw - cl) / c) - 1; st.limL = Math.floor(cl / c) - 1;
     });
     if (!hm.walker.walking) {
       hm.caf(hm.walker.raf);

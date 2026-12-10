@@ -54,11 +54,6 @@ It writes `content/blog/<slug>/index.md` from `scripts/templates/post.md`, as a 
 case, its words joined by hyphens: it is the post's address, `/blog/<slug>/`, and it stays once the post is out. Put
 the post's pictures beside it, run `npm run dev`, and set `draft: false` when it is ready.
 
-## More
-
-Everything else (where the content lives, pictures, citations, the old addresses, the speed budget, the deploy) is in
-[DEVELOPMENT.md](DEVELOPMENT.md). The design, from the light to the pixel art, is in [DESIGN.md](DESIGN.md).
-
 ## License
 
 [MIT](LICENSE).

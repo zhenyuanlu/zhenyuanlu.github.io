@@ -60,12 +60,17 @@ const MODE = Object.fromEntries(ON.map((s) => { const c = SCREENS[s]; return [s,
 const COLS = ['html', 'css', 'js', 'fonts', ...['img', 'total', 'req'].flatMap((k) => ON.map((s) => `${k} ${s}`))];
 const BUDGET = [
   //  kind      addresses                         html    css     js  fonts  img: phone    desk    wide     big  total: phone    desk    wide     big  req: phone  desk  wide   big
-  ['home',      /^\/$/,                          [ 8.0,  10.0,  87.5,  19.5,      286.5,  286.5,  286.5,  286.5,        410.5,  410.5,  410.5,  410.5,         28,   28,   28,   28]],
+  /* (home, lowered 2026-12-09 for the speed plan's A2: its pixel art split, the scenes shown in hand imported after
+     it starts (src/integrations/home-art.mjs), and packed: js 80.8 to 44.3 KB, total 375.8 to 339.3; the row is
+     those and about a tenth more) */
+  ['home',      /^\/$/,                          [ 8.0,  10.0,  49.0,  19.5,      286.5,  286.5,  286.5,  286.5,        373.5,  373.5,  373.5,  373.5,         28,   28,   28,   28]],
   ['race',      /^\/race\/$/,                    [10.0,   9.5,  98.5,  25.5,        1.0,    1.0,    1.0,    1.0,        143.0,  143.0,  143.0,  143.0,         17,   17,   17,   17]],
   ['season',    /^\/race\/\d{4}\/$/,             [ 9.0,   9.5,  98.5,  25.5,        1.0,    1.0,    1.0,    1.0,        142.0,  142.0,  142.0,  142.0,         17,   17,   17,   17]],
   ['blog',      /^\/blog\/$/,                    [ 9.0,   8.5,  21.5,  25.5,       93.0,   93.0,   93.0,   93.0,        156.0,  156.0,  156.0,  156.0,         22,   22,   22,   22]],
   ['post',      /^\/blog\/[^/]+\/$/,             [29.0,  18.5,  20.0,  25.5,      488.5,  538.5,  551.5,  326.5,        580.5,  630.5,  643.5,  418.5,         30,   31,   31,   31]],
-  ['see',       /^\/see\/$/,                     [10.5,   8.0,  20.5,  25.5,      818.5,  817.0,  827.5,  769.5,        882.5,  881.0,  891.5,  833.5,         30,   30,   30,   30]],
+  /* (see, js raised 2026-12-09 for the speed plan's A3: 20.3 to 20.7 KB for holding the wall's lazy photographs
+     back on a phone until the first screen's are in, which saves 300 KB of them in that first screen) */
+  ['see',       /^\/see\/$/,                     [10.5,   8.0,  22.5,  25.5,      818.5,  817.0,  827.5,  769.5,        882.5,  881.0,  891.5,  833.5,         30,   30,   30,   30]],
   /* (Huh: a row of its own since its photograph held the old pictures' largest; made at the bar as every other now,
      its row is its own numbers, as each kind's is) */
   ['huh',       /^\/see\/huh\/$/,                [ 6.0,   8.0,  17.0,  13.0,      114.5,  114.5,  114.5,  114.5,        157.5,  157.5,  157.5,  157.5,         18,   18,   18,   18]],

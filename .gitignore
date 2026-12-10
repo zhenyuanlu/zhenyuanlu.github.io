@@ -33,3 +33,15 @@ _site
 .jekyll-cache
 .jekyll-metadata
 vendor
+
+# Local notes and AI tooling: kept on this machine, never in the production repo
+DESIGN.md
+DEVELOPMENT.md
+src/schemas/README.md
+AGENTS.md
+CLAUDE.md
+.claude/
+.agents/
+.codex/
+.agent/
+.cursor/

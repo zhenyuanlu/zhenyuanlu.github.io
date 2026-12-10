@@ -215,24 +215,26 @@ export function installLettering(hm) {
      distances; a syllable's own move is left out (it is whole device pixels too), so an open name stays crisp */
   function lettersSnap(dpr) {
     function dev(v) { return Math.round(v * dpr) / dpr; }
-    lgroups.forEach(function (g) {
-      /* big screens (2026-10-09): by their own place, not a translate: a syllable a relative offset, a dot (absolute,
-         set by right: 100%) its margins */
-      var put = function (W, x, y) {
-        var s = W.cv.style;
-        if (W.dot) { s.marginRight = ((hm.LS.gap - W.w) / 2 * hm.lcell - x) + 'px'; s.marginTop = y + 'px'; }
-        else { s.position = 'relative'; s.left = x + 'px'; s.top = y + 'px'; }
-      };
-      var all = g.ws.concat(g.dots), at = all.map(function (W) {
-        var cv = W.cv, m = 0, tf;
-        cv.style.translate = 'none';
-        put(W, 0, 0);
-        var b = cv.getBoundingClientRect();
+    /* big screens (2026-10-09): by their own place, not a translate: a syllable a relative offset, a dot (absolute,
+       set by right: 100%) its margins. Every group's resets, then every group's reads, then the moves: one layout for
+       the lot, where each syllable cost one (A7). An offset or a margin moves only its own box */
+    var put = function (W, x, y) {
+      var s = W.cv.style;
+      if (W.dot) { s.marginRight = ((hm.LS.gap - W.w) / 2 * hm.lcell - x) + 'px'; s.marginTop = y + 'px'; }
+      else { s.position = 'relative'; s.left = x + 'px'; s.top = y + 'px'; }
+    };
+    var alls = lgroups.map(function (g) { return g.ws.concat(g.dots); });
+    alls.forEach(function (all) { all.forEach(function (W) { W.cv.style.translate = 'none'; put(W, 0, 0); }); });
+    alls.map(function (all) {
+      return all.map(function (W) {
+        var cv = W.cv, m = 0, tf, b = cv.getBoundingClientRect();
         tf = getComputedStyle(cv.parentNode).transform;
         if (tf && tf !== 'none') m = new DOMMatrixReadOnly(tf).m41;
         return { x: b.left - m, y: b.top };
-      }), o = at[0], X = dev(o.x), Y = dev(o.y);
-      all.forEach(function (W, i) {
+      });
+    }).forEach(function (at, j) {
+      var o = at[0], X = dev(o.x), Y = dev(o.y);
+      alls[j].forEach(function (W, i) {
         var p = at[i];
         put(W, X + dev(p.x - o.x) - p.x, Y + dev(p.y - o.y) - p.y);
       });

@@ -328,7 +328,33 @@ export function makePage(main, ctx, ASK, DKEY, host) {
   }
   /* the laying out in one go, as ever (its steps, generators, are the draft's: a page made ready a few ms at a time in
      idle moments, phase 6, would run them so) */
-  function full() { var g = fullSteps(); while (!g.next().done); }
+  function full() { if (rerun()) return; var g = fullSteps(); while (!g.next().done); }
+  /* the page's first landing, a few ms at a time (the speed plan, 2026-12-08, A1). In one go it was one task of 1.3s
+     on a phone four times slower, the page unanswered meanwhile (DevTools: fullSteps, its solve 0.8s of it). Its steps
+     run in slices of SLICE ms with a task between them, the season's whole page out of sight until the last, so it is
+     shown in one frame as before. A laying out asked for under it (the window resized, the type arrived: full) begins
+     it again; the page put away lets it go (unland). A season switched to is still laid out in one go, under the press */
+  var run = null, SLICE = 40;
+  var later = window.scheduler && window.scheduler.postTask ? function (f) { window.scheduler.postTask(f); }
+    : (function () { var ch = new MessageChannel(), q = []; ch.port1.onmessage = function () { var f = q.shift(); if (f) f(); }; return function (f) { q.push(f); ch.port2.postMessage(0); }; })();
+  function fullSliced(then) {
+    var R = { g: fullSteps(), then: then };
+    run = R; I.ready = false;   /* (the other season is made ready only once this one is: index.js waits for ready) */
+    sea.style.visibility = 'hidden';
+    (function slice() {
+      if (run !== R) return;
+      var t0 = performance.now(), r;
+      try {
+        do { r = R.g.next(); } while (!r.done && performance.now() - t0 < SLICE);
+        if (!r.done) { later(slice); return; }
+        run = null; sea.style.visibility = '';
+        R.then();
+      } catch (e) { run = null; sea.style.visibility = ''; if (host.fail) host.fail(e); else throw e; }
+    })();
+  }
+  /* (a laying out let go of half way: its finally blocks run (layout.js's TIE), the page shown again as it stands) */
+  function unrun() { var R = run; if (!R) return null; run = null; try { R.g.return(); } catch (e) { /* (half laid out) */ } pg.SOLVED.clear(); if (pg.L) pg.L.R = null; sea.style.visibility = ''; return R; }
+  function rerun() { var R = unrun(); if (R) fullSliced(R.then); return !!R; }
   function* fullSteps() {
     var resume = null;
     /* (a laying out let go of half way, the page being made ready and the reader going elsewhere, is not taken for
@@ -417,8 +443,15 @@ export function makePage(main, ctx, ASK, DKEY, host) {
     if (!mapEl.isConnected) return;
     var g = null, made = S.made;
     S.made = false;
-    if (fresh || !pg.L || pg.sig() !== S.sig || !pg.same2(g = pg.measure()) || (made && gridKey(g) !== S.gk)) full();
+    if (fresh || !pg.L || pg.sig() !== S.sig || !pg.same2(g = pg.measure()) || (made && gridKey(g) !== S.gk)) {
+      if (fresh && ctx.slice) { fullSliced(function () { landed(A); }); return; }
+      full();
+    }
     else { pg.relayout(g); paint(); I.ready = true; }
+    landed(A);
+  }
+  /* what the address names, pinned once the map is laid out */
+  function landed(A) {
     var want = A.next && S.nx ? S.nx.race : A.want, wantV = A.wantV, sel0 = null;
     if (want) { var W0 = S.races.filter(function (R) { return R.r === want; })[0]; if (W0 && W0.p) sel0 = { P: W0.p, slot: W0.slot, R: W0.slot && W0.slot.races.length > 1 ? W0 : null }; }
     else if (wantV) {
@@ -441,7 +474,9 @@ export function makePage(main, ctx, ASK, DKEY, host) {
     var n = ++landN;
     if (fresh && document.fonts && document.fonts.ready && document.fonts.status === 'loading') {
       var went = false, goNow = function () { if (went || n !== landN) return; went = true; clearTimeout(fontT); land(A, true); };
-      stageEl.style.visibility = 'hidden';
+      /* (a landing in slices hides the season's whole page from here, as its slices will: the title was shown for the
+         wait, hidden for the slices and shown again) */
+      (ctx.slice ? sea : stageEl).style.visibility = 'hidden';
       document.fonts.ready.then(goNow);
       fontT = setTimeout(goNow, FONT_WAIT);
       return;
@@ -454,7 +489,7 @@ export function makePage(main, ctx, ASK, DKEY, host) {
     try { landing(A, fresh); } catch (e) { if (host.fail) host.fail(e); else throw e; }
   }
   /* (the landing still to come let go of: the page put away, by the switch or by an address) */
-  function unland() { landN++; clearTimeout(fontT); }
+  function unland() { landN++; clearTimeout(fontT); unrun(); sea.style.visibility = ''; }
   /* put up again: on the frame's paper as it was left; the title's word and the counts' figures made again (they
      are the frame's to paint, and a page that was away is no longer on its list); nothing in hand, him at home */
   function wake(m2, A) {
@@ -501,7 +536,9 @@ export function makePage(main, ctx, ASK, DKEY, host) {
      lays it out. Still only where faces were on their way as the page was made, as before: a builder's wider
      rule, at every face that arrives later too, was not proven free of a layout under his pointer and was
      left out) */
-  var typeIn = function () { if (mapEl.isConnected && pg.L && S.sig != null && pg.sig() !== S.sig) { pg.forgetCards(); S.plainKey = null; full(); } };
+  /* (under a landing in slices the words' sizes are not yet set (S.sig): the type arriving begins it again, as a
+     landing in one go was laid out again after it) */
+  var typeIn = function () { if (mapEl.isConnected && (run || pg.L && S.sig != null && pg.sig() !== S.sig)) { pg.forgetCards(); S.plainKey = null; full(); } };
   /* (the mount let go of, index.js: nothing heard, nothing moving, no timer left, the page off the page. The site's
      lettering keeps a list of the canvases it repaints, the title's and the counts' among them, until its next
      repaint: they are taken out of the page's tree first, so that list holds nothing of the page but them, and the
@@ -512,7 +549,7 @@ export function makePage(main, ctx, ASK, DKEY, host) {
     [].forEach.call(sea.querySelectorAll('canvas'), function (c) { c.parentNode.removeChild(c); });
     repaint();
   }
-  Object.assign(pg, { full: full, paint: paint, swap: swap });
+  Object.assign(pg, { full: full, paint: paint, swap: swap, busy: function () { return !!run; } });
 
   /* ---------- start: the newest season (or the one asked for: #/race/2025, #/race/<race id>, #/race/next) ---------- */
   /* (a season named in the address is the one opened: its races' ids and its venues are looked up in it alone, so
