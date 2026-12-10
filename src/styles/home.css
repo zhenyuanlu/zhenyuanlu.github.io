@@ -354,9 +354,6 @@ html:not(.js) .wx { display: none; }
 .walk { z-index: 1; pointer-events: none; }
 html:not(.js) .walk { display: none; }
 .walker { position: absolute; left: 0; top: calc(-13 * var(--u)); width: calc(9 * var(--u)); height: calc(13 * var(--u)); image-rendering: pixelated; }   /* the script sizes him per sprite */
-.walker.hop { animation: hop .2s steps(1) both; }
-/* 2, 3 and 1 of his pixels up, whole device pixels (--h1..--h3, set by the script) */
-@keyframes hop { 0% { translate: 0 var(--h1, -4px); } 35% { translate: 0 var(--h2, -6px); } 70% { translate: 0 var(--h3, -2px); } 100% { translate: none; } }
 /* footprints: faint dots just under the line at each of his steps; they fade within 8 s */
 .prints { position: absolute; left: 0; top: 0; }
 

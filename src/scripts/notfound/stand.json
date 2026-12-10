@@ -9,7 +9,7 @@
       ".kkkkkkk.",
       "kkkkkkkkk",
       ".k.....k.",
-      ".kieieik.",
+      ".k.e.e.k.",
       ".k.....k.",
       "..kkkkk..",
       "..sssss..",
@@ -29,10 +29,10 @@
       "kkkkkkkkkkkkkkkkkk",
       ".kkkkkkkkkkkkkkkk.",
       "..kk..........kk..",
-      "..kk..ii..ii..kk..",
-      "..kkiieeiieeiikk..",
-      "..kk.ieeiieei.kk..",
-      "..kk..ii..ii..kk..",
+      "..kk..........kk..",
+      "..kk..ee..ee..kk..",
+      "..kk..ee..ee..kk..",
+      "..kk..........kk..",
       "..kk..........kk..",
       "...kkkkkkkkkkkk...",
       "....kkkkkkkkkk....",
@@ -50,7 +50,7 @@
       "....kkkk..kkkk...."
     ]
   },
-  "palette": {"i":"#8a94a6"},
-  "paletteDusk": {"i":"#8f8378"},
-  "paletteNight": {"i":"#7d879c"}
+  "palette": {},
+  "paletteDusk": {},
+  "paletteNight": {}
 }
