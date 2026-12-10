@@ -9,6 +9,9 @@
 //            checked on, the file Chrome takes never narrower than the picture is drawn (lib/picture.mjs); no post's
 //            AVIF <img> left unmade into its <source>; a frame's image-set() ending in its own picture; no <picture>
 //            without a <source>, no figure of more than one <img>, no "data" attribute without its hyphens.
+//   alt      on a post's page every figure's picture (its cover's too) has an alt text, and its video an
+//            aria-label: what it shows, for a reader who cannot see it and for search. Only a picture marked
+//            decorative (![](file){decorative}, plugins/remark-dialect.mjs: class a-decor) goes without
 //            ZL_DRAFTS=1 (a build with its drafts, to check them too): the drafts' rule under files is not for it
 //   html     every page valid (html-validate, its recommended rules; DEVELOPMENT.md says what .htmlvalidate.json relaxes, and why)
 //   csp      the Content-Security-Policy is the head's first element after the charset, and its hashes are exactly
@@ -132,6 +135,18 @@ for (const file of htmlFiles) {
       // as it was named, not as the attribute it stands for)
       for (const k of Object.keys(p)) if (/^data[a-z]+$/.test(k)) err(`${page.address}: a <${n.tagName}> with the attribute "${k}", a data attribute without its hyphens`);
       if (n.tagName === 'img' && (p.dataZlAvif != null || p.datazlavif != null || [].concat(p.className || []).includes('zl-avif'))) err(`${page.address}: a picture's AVIF <img> was not made its <source> (integrations/picture-sources.mjs): ${p.src}`);
+      if (n.tagName === 'figure' && /^\/blog\/[^/]+\/$/.test(page.address.slice(BASE.length - 1))) {
+        const where = `${page.address}: a figure${p.id ? ` #${p.id}` : ''}`;
+        const each = (x) => (x.children || []).forEach((c) => {
+          if (c.type !== 'element') return;
+          const cp = c.properties || {};
+          if (c.tagName === 'img' && !String(cp.alt ?? '').trim() && ![].concat(cp.className || []).includes('a-decor'))
+            err(`${where}: the picture ${cp.src} has no alt text (write what it shows in ![...](file); only a purely decorative picture goes without, marked {decorative})`);
+          if (c.tagName === 'video' && !String(cp.ariaLabel ?? '').trim()) err(`${where}: the video ${cp.src} has no text (write what it shows in ![...](clip.mp4), or the cover's coverAlt)`);
+          each(c);
+        });
+        each(n);
+      }
       if (n.tagName === 'figure') {
         const imgsIn = (x) => (x.children || []).reduce((s, c) => s + (c.type === 'element' ? (c.tagName === 'img' ? 1 : 0) + imgsIn(c) : 0), 0);
         const k = imgsIn(n);

@@ -10,7 +10,9 @@
 //                            dataset's terms...): it leaves the text and stands first in the foot, under its title
 //   ![alt](file "caption"){#fig:x .wide}     a figure: numbered when it has a caption or a label; widths
 //                            .wide .full .screen; {-} keeps it out of the numbering; {max=60%} holds a small
-//                            picture to a share of its width. A .mp4/.webm file is a video with controls, a .gif
+//                            picture to a share of its width; its alt says what it shows (scripts/check-dist.mjs
+//                            fails a post figure without one), and only a purely decorative picture goes without,
+//                            marked ![](file){decorative}. A .mp4/.webm file is a video with controls, a .gif
 //                            an animation that waits for play, a YouTube address a link out (nothing loads)
 //   $$ ... $$ {#eq:x}        a display formula, numbered when labelled
 //   Table: caption {#tbl:x}  the line after a table: its caption (numbered)
@@ -60,9 +62,10 @@ function textOf(n) {
 }
 /** {#fig:x .wide max=60% -} */
 function readAttrs(s) {
-  const o = { id: '', width: '', unnumbered: false, kv: {} };
+  const o = { id: '', width: '', unnumbered: false, decorative: false, kv: {} };
   String(s || '').trim().replace(/^\{|\}$/g, '').trim().split(/\s+/).filter(Boolean).forEach((t) => {
     if (t === '-' || t === '.unnumbered') o.unnumbered = true;
+    else if (t === 'decorative') o.decorative = true;
     else if (t[0] === '#') o.id = t.slice(1);
     else if (t[0] === '.') { if (WIDTH[t.slice(1)]) o.width = WIDTH[t.slice(1)]; }
     else if (t.includes('=')) { const [k, ...v] = t.split('='); o.kv[k] = v.join('=').replace(/^["']|["']$/g, ''); }
@@ -418,6 +421,9 @@ async function figure(img, at, slot, C) {
   if (/^[a-z]+:/i.test(url) || url.startsWith('/')) fail(`a picture must be a file beside the post: ${url}`, img);
   const file = path.resolve(dir, decodeURI(url));
   if (!fs.existsSync(file)) fail(`the picture ${url} is not beside the post`, img);
+  // (a picture marked decorative says nothing to a reader who cannot see it: an alt text and the mark contradict)
+  if (at.decorative && img.alt) fail(`the picture ${url} is marked {decorative} but has an alt text`, img);
+  const decor = at.decorative ? { className: ['a-decor'] } : {};
   // its number: a caption or a label gives one, {-} none
   let n = 0;
   if ((cap || at.id) && !at.unnumbered) n = ++Z.fig;
@@ -450,7 +456,7 @@ async function figure(img, at, slot, C) {
   if (GIF.test(file) && (meta.pages || 1) > 1) {
     // an animation waits for play: its first frame stands until then (post-media.mjs makes it, and copies the gif)
     const still = urlBase + name.replace(/\.gif$/i, '.still.webp');
-    const im = node('zlImg', 'img', { src: still, alt: img.alt || '', width: w, height: h, loading: 'lazy', decoding: 'async' });
+    const im = node('zlImg', 'img', { src: still, alt: img.alt || '', width: w, height: h, loading: 'lazy', decoding: 'async', ...decor });
     const ctl = node('zlCtl', 'div', { className: ['a-live-k'], hidden: true }, [
       node('zlPlay', 'button', { type: 'button', className: ['a-play'], ariaPressed: 'false', ariaLabel: 'play the animation' }, [], { hChildren: [...PLAY_SVG, { type: 'element', tagName: 'span', properties: { className: ['a-pw'] }, children: [{ type: 'text', value: 'play' }] }] }),
     ]);
@@ -476,7 +482,7 @@ async function figure(img, at, slot, C) {
   /* (the AVIF <img>'s marker a class, which an .md post and an .mdx post both write as it is: a data attribute came
      out of MDX's image component as "datazlavif", and that post showed its picture twice. Hidden till a build makes
      it its <source>: the dev server, which never does, shows the fallback alone) */
-  const pic = node('zlPicture', 'picture', { style: 'display:contents' }, [one(forms.avif, { className: ['zl-avif'], style: 'display:none' }), one(forms.fallback)]);
+  const pic = node('zlPicture', 'picture', { style: 'display:contents' }, [one(forms.avif, { className: ['zl-avif'], style: 'display:none' }), one(forms.fallback, decor)]);
   slot.list[slot.i] = node('zlFig', 'figure', { className: cls, style, ...(id ? { id, tabIndex: -1 } : {}) }, [pic, ...caption]);
 }
 
