@@ -155,7 +155,13 @@ export function installWeather(hm) {
   }
   function actLater(i, now) {
     hm.clear(hm.walker.actT);
-    hm.walker.actT = hm.later(function () { if (hm.walker.at === i && !hm.walker.walking) hm.startAct(i); }, reduced() ? 0 : Math.max(0, hm.walker.end - now) + 200);
+    /* (once he is at rest: his hop on arrival is over, a hop begun again since included) */
+    hm.walker.actT = hm.later(function go() {
+      if (hm.walker.at !== i || hm.walker.walking) return;
+      var w = reduced() ? 0 : hm.walker.rest - performance.now();
+      if (w > 0) { hm.walker.actT = hm.later(go, w); return; }
+      hm.startAct(i);
+    }, reduced() ? 0 : Math.max(0, hm.walker.rest - now));
   }
   /* the scene's weather for the stage begins round city st; a burst already playing there dithers out under it */
   function wxStart(st, now) {

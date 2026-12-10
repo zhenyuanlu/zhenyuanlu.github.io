@@ -6,21 +6,20 @@
 // the draft's own.
 import { half, hdOn, picOf } from './art.js';
 import { css, over, rgb, tint, tintC } from './colour.js';
-import { BOX, DISC, DISC2, FLAG, GLASS, LAB, LAKE, MAN, MED, MED_F_NIGHT, MED_RIM, RED, RING, RING2, STOP, TERR, WXC } from './consts.js';
+import { BOX, DISC, DISC2, FLAG, LAB, LAKE, MAN, MED, MED_F_NIGHT, MED_RIM, RED, RING, RING2, STOP, TERR, WXC } from './consts.js';
 
 export function installRender(pg) {
-  var ACTS = pg.ACTS, S = pg.S, cv = pg.cv;
+  var S = pg.S, cv = pg.cv;
   /* ---------- drawing ---------- */
   function colours() {
     var T = pg.tok(), st = pg.stage(), ink = rgb(T.ink), bg = rgb(T.bg), grey = rgb(T.grey);
-    var gl = ACTS.stand && (st === 'night' ? ACTS.stand.paletteNight : st === 'dusk' ? ACTS.stand.paletteDusk : ACTS.stand.palette);
     var K = { st: st, ink: ink, bg: bg, inkC: css(ink), bgC: css(bg), greyC: css(grey),
       coast: css(over(ink, bg, 0.42)), border: css(over(ink, bg, 0.16)), road: css(over(ink, bg, 0.88)), hair: css(over(ink, bg, 0.34)), lead: css(over(ink, bg, 0.52)), club: css(over(ink, bg, 0.3)), light: css(over(ink, bg, st === 'night' ? 0.4 : 0.5)), faint: css(over(ink, bg, 0.2)),
       pic: css(over(ink, bg, 0.58)), picOn: css(over(ink, bg, 0.9)), chip: css(over(ink, bg, st === 'night' ? 0.13 : 0.12)),
       dot: css(over(ink, bg, st === 'night' ? 0.08 : 0.11)), mark: css(over(ink, bg, st === 'night' ? 0.24 : 0.3)),
       lake: css(over(tintC(LAKE[0], st === 'dusk' ? 'day' : st, bg), bg, LAKE[1][st] || LAKE[1].day)),
       ring: css(over(ink, bg, 0.67)),
-      glass: (gl && gl.i) || GLASS[st] || GLASS.day, wx: {}, red: tint(RED, st === 'dusk' ? 'day' : st, bg) };
+      wx: {}, red: tint(RED, st === 'dusk' ? 'day' : st, bg) };
     Object.keys(WXC).forEach(function (k) { K.wx[k] = css(st === 'night' ? rgb(WXC[k].night) : tintC(WXC[k][st] || WXC[k].day, st === 'dusk' ? 'day' : st, bg)); });
     return K;
   }

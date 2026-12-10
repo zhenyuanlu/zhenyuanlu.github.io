@@ -231,7 +231,6 @@ export function installFit(hm) {
     if (hm.openD && phone() !== wasPhone) hm.hide(hm.openD);
     if (phone() !== wasPhone) hm.cities.forEach(hm.wxClear);
     wasPhone = phone();
-    [2, 3, 1].forEach(function (n, j) { hm.walker.el.style.setProperty('--h' + (j + 1), -n * hm.U + 'px'); });   /* big screens: in full, whole device px */
     var c = hm.U, words = hm.doors.map(function (d) { return d.db.getBoundingClientRect(); });
     /* the cities in phases, every city's writes and then every city's reads, so the browser lays the page out three
        times here, not four times a city (A7, 2026-12-09: about 30ms of a phone's first layout at 4x). The cities are

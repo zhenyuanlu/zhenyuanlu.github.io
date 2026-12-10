@@ -7,7 +7,7 @@
 // (design/assets/v2ac/race.js); each comment is the draft's own.
 import { faceOf, half, hdOn, hdRows, skyPlan } from './art.js';
 import { css, tint } from './colour.js';
-import { BIB, FADE, FLAG_DOWN, FLAG_H, FLAG_UP, NIGHTW, PENNANT, PENNANT2, SCARF, SKY, STAND, STRIDE } from './consts.js';
+import { BIB, FADE, FLAG_DOWN, FLAG_H, FLAG_UP, GAIT, NIGHTW, PENNANT, PENNANT2, SCARF, SKY, STAND, STRIDE } from './consts.js';
 import { clamp, polyLen } from './util.js';
 
 export function installScenes(pg) {
@@ -257,7 +257,7 @@ export function installScenes(pg) {
       }
     }
     /* (big screens: his HD drawing in half cells, his cell of paper as at 1x; by night his face is the 1x drawing's (the
-       empty cells his eyes reach), so the glasses may close round the eyes, and his moonlit edge the HD drawing's own) */
+       empty cells his eyes reach), and his moonlit edge the HD drawing's own) */
     if (hd) {
       var w2 = 2 * w, h2 = 2 * h;
       /* (on the map his own 1x cells are paper first, so a half cell the HD drawing leaves open (the hat's rounded
@@ -269,7 +269,6 @@ export function installScenes(pg) {
       for (j = 0; j < h2; j++) for (i = 0; i < w2; i++) {
         var ch2 = at2(i, j), col2 = null;
         if (ch2 === '.') { if (night && face2(i, j)) col2 = css(NIGHTW.face); }
-        else if (ch2 === 'i') col2 = K.glass;
         else if (ch2 === 'm') col2 = K.pic;
         else if (!night) col2 = ch2 === 'k' || ch2 === 'e' ? K.inkC : ch2 === 's' ? css(SCARF) : ch2 === 'n' ? css(BIB) : pal && pal[ch2];
         else if (ch2 === 'k') col2 = css(open2(i - 1, j) || open2(i + 1, j) || open2(i, j - 1) || open2(i, j + 1) ? NIGHTW.rim : NIGHTW.k);
@@ -281,7 +280,6 @@ export function installScenes(pg) {
     for (j = 0; j < h; j++) for (i = 0; i < w; i++) {
       var ch = at(i, j), col = null;
       if (ch === '.') { if (night && face(i, j)) col = css(NIGHTW.face); }
-      else if (ch === 'i') col = K.glass;
       else if (ch === 'm') col = K.pic;
       else if (!night) col = ch === 'k' || ch === 'e' ? K.inkC : ch === 's' ? css(SCARF) : ch === 'n' ? css(BIB) : pal && pal[ch];
       else if (ch === 'k') col = css(open(i - 1, j) || open(i + 1, j) || open(i, j - 1) || open(i, j + 1) ? NIGHTW.rim : NIGHTW.k);
@@ -299,10 +297,17 @@ export function installScenes(pg) {
     return P;
   }
   function standRows() { var A = ACTS.stand && ACTS.stand.frames; return (A && (A.stand || A[ACTS.stand.still])) || STAND; }
-  function strideRows(n) { var A = ACTS.walk && ACTS.walk.frames; return (A && A[n ? 'b' : 'a']) || STRIDE[n ? 'b' : 'a']; }
+  function strideRows(f) { var A = ACTS.walk && ACTS.walk.frames; return (A && A[f]) || STRIDE[f]; }
+  /* his walking frame q strides into the walk: GAIT's frame at this point of two strides; a or b for a2 or b2 where
+     the data lacks it (in its 1x or its HD drawings: both are drawn from the same frame, so they never mix) */
+  function gait(q) {
+    var ph = (q / 2) % 1, a = 0, f = GAIT[GAIT.length - 1].f, A = ACTS.walk;
+    for (var k = 0; k < GAIT.length; k++) { a += GAIT[k].share; if (ph < a) { f = GAIT[k].f; break; } }
+    return A && A.frames && A.frames[f] && (!A.framesHD || A.framesHD[f]) ? f : f.charAt(0);
+  }
   /* (and their HD drawings, acts.json framesHD, where a cell is HD_MIN device px or more) */
   function standHD() { var A = ACTS.stand, R = standRows(), H = A && A.framesHD; return H && hdOn(pg.L.u) ? hdRows(H.stand || H[A.still], R[0].length, R.length) : null; }
-  function strideHD(n) { var A = ACTS.walk, R = strideRows(n), H = A && A.framesHD; return H && hdOn(pg.L.u) ? hdRows(H[n ? 'b' : 'a'], R[0].length, R.length) : null; }
+  function strideHD(f) { var A = ACTS.walk, R = strideRows(f), H = A && A.framesHD; return H && hdOn(pg.L.u) ? hdRows(H[f], R[0].length, R.length) : null; }
   /* the sky of a scene, across its room: the weather's glyphs where its plan puts them (skyPlan), the rain falling to
      its clearance over him and the wind going by beside it; nothing within CLEAR cells of him or his props */
   function sky(c, act, sk, x0, y0, RW, H, K) {
@@ -363,7 +368,7 @@ export function installScenes(pg) {
       var w = tripAt(S.trip, now);
       if (Math.abs(w.dx) > 0.3) S.facing = w.dx < 0 ? -1 : 1;
       c.globalAlpha = al;
-      var sn = Math.floor(w.s * pg.L.cs / 9) % 2;
+      var sn = gait(w.s * pg.L.cs / 9);
       sprite(c, strideRows(sn), 4, Math.round(w.x), Math.round(w.y), S.facing < 0, K, null, true, strideHD(sn));
       c.globalAlpha = 1;
       /* on his way he passes behind the venues' rows, as he passes behind their names */

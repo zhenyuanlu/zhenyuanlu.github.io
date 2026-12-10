@@ -12,12 +12,10 @@ export var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'Ju
 export var RED = '#c8352b';
 
 /* his own colours, as the home draws him: by day and dusk ink, the scarf and the bib; by night a slate coat with a
-   moonlit edge and a cream face, never white. His glasses (letter i) take acts.stand's palettes, else these */
+   moonlit edge and a cream face, never white */
 export var SCARF = [196, 56, 27], BIB = [246, 245, 241];
 
 export var NIGHTW = { k: [43, 48, 64], rim: [96, 106, 132], face: [214, 204, 187], e: [19, 20, 24], s: [226, 96, 74], n: [200, 196, 188] };
-
-export var GLASS = { day: '#8a94a6', dusk: '#8f8378', night: '#7d879c' };
 
 /* medals: v7b's flat discs; a finisher's medal (round 5, the owner: Hyrox New York, the B.A.A. 5K and 10K each gave
    one) a quiet slate disc with the same rim; and a ring for a heat that qualified. In that order in a row */
@@ -38,9 +36,8 @@ export var DISC = ['.###.', '#####', '#####', '#####', '.###.'], RING = ['.###.'
    and character, only finer (smoother curves, a touch more detail; no upscaler): the sports' pictures (acts.json
    iconHD: the dragon boat's oars with their blades and a rounder head, the sled's plates as a stack of rounded plates
    on the horn and its poles slim, the finish tape a thin tape that sags a little, the gantry's posts on feet), him
-   standing and walking (acts.json framesHD: the hat's crown and brim rounded, his glasses two round lenses and their
-   temples, so they read at last), the medals (DISC2: rounder, the same rim) and the pinned flag (a slim pole with a
-   cap, the pennant's edge a straight diagonal). Half a cell is u / 2 device px; an odd cell's two halves differ by
+   standing and walking (acts.json framesHD: the hat's crown and brim rounded), the medals (DISC2: rounder, the same
+   rim) and the pinned flag (a slim pole with a cap, the pennant's edge a straight diagonal). Half a cell is u / 2 device px; an odd cell's two halves differ by
    one, all on whole device pixels */
 export var HD_MIN = 4;
 
@@ -57,6 +54,11 @@ export var DUSKC = [255, 170, 92], MOONC = [86, 104, 168], NIGHT_INK = [232, 230
 
 /* the home's walker, should the data lack him (9 x 13; k coat and hat, e eyes, s scarf) */
 export var STAND = ['..kkkkk..', '.kkkkkkk.', 'kkkkkkkkk', '.k.....k.', '.k.e.e.k.', '.k.....k.', '..kkkkk..', '..sssss..', '.k.kkk.k.', '.k.kkk.k.', '...kkk...', '...k.k...', '..kk.kk..'];
+
+/* his walk on the map, as on the home (2026-12-09, d-20261209-walker-plain): four frames over two strides, each
+   frame's share of them (a legs apart, a2 passing, b legs together, b2 the front foot reaching); the data lacking a2
+   or b2, a and b stand in */
+export var GAIT = [{ f: 'a', share: 0.3 }, { f: 'a2', share: 0.2 }, { f: 'b', share: 0.3 }, { f: 'b2', share: 0.2 }];
 
 export var STRIDE = {
   a: ['..kkkkk..', '.kkkkkkk.', '.kkkkkkkk', '..k....k.', '..k..e.k.', '..k....k.', '...kkkkk.', '.ssss....', 'kk.kkkk..', 'kk.kkk.k.', 'kk.kkk...', '..k...k..', '.kk...kk.'],

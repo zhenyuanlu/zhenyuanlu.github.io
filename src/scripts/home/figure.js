@@ -1,6 +1,6 @@
 // The little figure (the draft's home script, "the traveller"): 9 x 13 pixels in a wide-brimmed hat on the level
 // road, at its corner until a city is in hand; then he walks there (short walks stroll, long ones stride), leaves a
-// faint print under the line at each step, hops on arrival and does the city's thing for the stage (a bicycle in
+// faint print under the line at each step, crouches, hops and lands on arrival and does the city's thing for the stage (a bicycle in
 // Shanghai, a wave in Okinawa ...), mirrored when he stands on its right. Behind the cities as he passes them. By
 // night his own colours, edged in moonlight. Now and then, standing, he blinks (the draft's; opts.blink: false
 // leaves his eyes open). Reduced motion: he is simply there.
@@ -15,7 +15,10 @@ export function installFigure(hm) {
      there: he stops beside it, on the side he came from, just clear of its weather. Short walks stroll,
      long ones stride, never faster than VMAX; his legs change with the ground covered (a stride grows a
      little with speed, so they never flicker), each step leaves a faint dot under the line that fades
-     within 8 s, and he hops once on arrival. Passing a city he goes behind it (behind the paper inside its
+     within 8 s, and he hops once on arrival. The walk (the owner's picks, 2026-12-09, d-20261209-walker-plain): he
+     leans into his first step (GO), gathers speed over RAMP ms and loses it over the last RAMP ms, his legs in
+     four frames over two strides (GAIT, by the ground covered, so they slow with him and never slide); arrived,
+     his scarf swings on past him (STOP), then he crouches, hops and lands (HOP), all in whole cells. Passing a city he goes behind it (behind the paper inside its
      outline). Arrived, he does the thing of the city's scene for the stage (DATA.acts2: by day in v1e a bicycle in
      Shanghai, a wave in Okinawa, a guitar in Austin, a horse in Dallas, a tea chest in Boston), drawn for him
      standing on the city's left and mirrored on its right, in the stage's palette. If the stage changes while
@@ -23,15 +26,29 @@ export function installFigure(hm) {
      simply there, and the city's thing is one still frame. */
   var prints = walkEl.querySelector('.prints'), pctx = prints.getContext('2d', { willReadFrequently: true });
   var walker = { el: walkEl.querySelector('.walker'), x: 0, at: -1, side: 'l', to: -1, dir: 1, walking: false, raf: 0, end: 0, f: '', flip: false, blink: false, bt: 0,
-                 w: 9, h: 13, fa: 4, act: null, actT: 0 };
+                 w: 9, h: 13, fa: 4, act: null, actT: 0, dy: 0, hr: 0, rest: 0, cruise: false, ph: 0 };
   var V0 = 240, VK = .9, VMAX = 520, CAD = 15, LEAD = 60, arriveT = 0;
+  /* GAIT: a frame's share of two strides; GO before he sets off, STOP as he arrives; HOP his arrival, dy in cells
+     (up < 0). A print is laid when a foot lands (a, b) */
+  var RAMP = 80, GO = { f: 'go', ms: 70 }, STOP = { f: 'stop', ms: 90 };
+  var GAIT = [{ f: 'a', share: .3 }, { f: 'a2', share: .2 }, { f: 'b', share: .3 }, { f: 'b2', share: .2 }];
+  var HOP = [{ f: 'crouch', ms: 80, dy: 0 }, { f: 'stretch', ms: 60, dy: -2 }, { f: 'idle', ms: 70, dy: -3 }, { f: 'idle', ms: 50, dy: -1 }, { f: 'land', ms: 70, dy: 0 }];
   hm.U = 2;
-  /* 9 x 13: standing (facing you, a wide-brimmed hat), and two strides seen from the side, pack on his
-     back, scarf flying; k ink, s scarf, e eyes (closed for a blink now and then) */
+  /* 9 x 13: standing (facing you, a wide-brimmed hat), and his walk seen from the side, pack on his back, scarf
+     flying: a (legs apart), a2 (passing, half way), b (legs together), b2 (the front foot reaching); go (the lean
+     as he sets off), stop (the scarf swinging past as he stops); crouch, stretch and land (his hop). k ink, s scarf,
+     e eyes (closed for a blink now and then). No glasses (the owner, 2026-12-09: "不要眼镜了") */
   var SPRITE = {
     idle: ['..kkkkk..', '.kkkkkkk.', 'kkkkkkkkk', '.k.....k.', '.k.e.e.k.', '.k.....k.', '..kkkkk..', '..sssss..', '.k.kkk.k.', '.k.kkk.k.', '...kkk...', '...k.k...', '..kk.kk..'],
     a: ['..kkkkk..', '.kkkkkkk.', '.kkkkkkkk', '..k....k.', '..k..e.k.', '..k....k.', '...kkkkk.', '.ssss....', 'kk.kkkk..', 'kk.kkk.k.', 'kk.kkk...', '..k...k..', '.kk...kk.'],
-    b: ['..kkkkk..', '.kkkkkkk.', '.kkkkkkkk', '..k....k.', '..k..e.k.', '..k....k.', '...kkkkk.', 'sssss....', 'kk.kkkk..', 'kk.kkkk..', 'kk.kkk...', '...kk....', '...kkk...']
+    b: ['..kkkkk..', '.kkkkkkk.', '.kkkkkkkk', '..k....k.', '..k..e.k.', '..k....k.', '...kkkkk.', 'sssss....', 'kk.kkkk..', 'kk.kkkk..', 'kk.kkk...', '...kk....', '...kkk...'],
+    a2: ['..kkkkk..', '.kkkkkkk.', '.kkkkkkkk', '..k....k.', '..k..e.k.', '..k....k.', '...kkkkk.', '.ssss....', 'kk.kkkk..', 'kk.kkk.k.', 'kk.kkk...', '..k..k...', '.kk..kk..'],
+    b2: ['..kkkkk..', '.kkkkkkk.', '.kkkkkkkk', '..k....k.', '..k..e.k.', '..k....k.', '...kkkkk.', '.ssss....', 'kk.kkkk..', 'kk.kkkk..', 'kk.kkk...', '...k..k..', '..k...kk.'],
+    go: ['..kkkkk..', '.kkkkkkk.', '.kkkkkkkk', '..k....k.', '..k..e.k.', '..k....k.', '...kkkkk.', '..ssss...', 'kk.kkkk..', 'kk.kkkk..', 'kk.kkk...', '..kk.....', '..kkk....'],
+    stop: ['..kkkkk..', '.kkkkkkk.', '.kkkkkkkk', '..k....k.', '..k..e.k.', '..k....k.', '...kkkkk.', '...sssss.', 'kk.kkkk..', 'kk.kkkk..', 'kk.kkk...', '...kk....', '...kkk...'],
+    crouch: ['.........', '..kkkkk..', '.kkkkkkk.', 'kkkkkkkkk', '.k.....k.', '.k.e.e.k.', '.k.....k.', '..kkkkk..', '..sssss..', '.k.kkk.k.', '.k.kkk.k.', '...kkk...', '..kk.kk..'],
+    stretch: ['..kkkkk..', '.kkkkkkk.', 'kkkkkkkkk', '.k.....k.', '.k.e.e.k.', '.k.....k.', '..kkkkk..', '..sssss..', '.k.kkk.k.', '.k.kkk.k.', '...kkk...', '...k.k...', '...kkk...'],
+    land: ['.........', '..kkkkk..', '.kkkkkkk.', 'kkkkkkkkk', '.k.....k.', '.k.e.e.k.', '.k.....k.', '..kkkkk..', '.sssssss.', '.k.kkk.k.', '.k.kkk.k.', '...kkk...', '..kk.kk..']
   };
   var SCARF = [196, 56, 27];
   /* by night he keeps his own colours instead of turning into a light negative of himself: a dark slate coat
@@ -130,6 +147,7 @@ export function installFigure(hm) {
     var A = actOf(hm.cities[i].id, hm.stage);
     stopAct(true);
     if (!A) return;
+    settle();
     if (A.hold && hm.cities[i].mode !== 'held') return;   /* a thing he stays at only while the city is in hand */
     var act = walker.act = { A: A, i: i, sg: hm.stage, mirror: walker.side === 'r', f: A.still, dx: 0, dy: 0, t0: performance.now(), raf: 0, tm: 0, drawn: false, ic: '', icKey: '', X: reduced() ? null : X || null };
     if (reduced()) {
@@ -207,7 +225,7 @@ export function installFigure(hm) {
     hm.clear(walker.bt);
     if (reduced() || hm.blink === false) return;
     walker.bt = hm.later(function () {
-      if (walker.f !== 'idle' || document.hidden) { blinkLater(); return; }
+      if (walker.f !== 'idle' || walker.hr || document.hidden) { blinkLater(); return; }
       walker.blink = true; drawW();
       walker.bt = hm.later(function () { walker.blink = false; drawW(); blinkLater(); }, 170);
     }, 5200 + Math.random() * 2400);
@@ -230,7 +248,8 @@ export function installFigure(hm) {
        and the transform moves him by whole cells of whole device pixels only (big screens, 2026-10-09: a fraction there
        was drawn off the grid, his top row of cells blending into the paper, at every zoomed size and at 125%) */
     var tx = Math.round((walker.x - (walker.fa + .5) * hm.U) / step) * step;
-    walker.el.style.transform = 'translate(' + tx + 'px,0px)';
+    /* (his hop lifts him by whole cells of whole device pixels too) */
+    walker.el.style.transform = 'translate(' + tx + 'px,' + (walker.dy * step) + 'px)';
   }
   /* footprints: one faint dot (a cell wide, a pixel high) just under the line at each step, kept as a fraction
      of the road so a resize keeps it; each holds for PHOLD, then fades out by PLIFE */
@@ -262,20 +281,62 @@ export function installFigure(hm) {
     pctx.globalAlpha = 1;
     pT = hm.later(drawPrints, 125);
   }
-  function hop() {
-    if (reduced()) return;
-    var e = walker.el;
-    e.classList.remove('hop'); void e.offsetWidth; e.classList.add('hop');
+  /* his hop, frame by frame from the clock (HOP), after lead (the STOP frame, when he arrives from a walk); take():
+     called LEAD ms before he leaves the ground, so a burst's first cells land with him. Reduced motion: none */
+  function hop(lead, take) {
+    settle();
+    var now = performance.now();
+    walker.rest = now;
+    if (reduced()) { if (take) take(); return; }
+    var seq = (lead ? [lead] : []).concat(HOP), total = 0, up = -1, t0 = now, took = !take;
+    seq.forEach(function (q) { if (up < 0 && q.dy < 0) up = total; total += q.ms; });
+    walker.rest = t0 + total;
+    walker.hr = hm.raf(function step(now) {
+      var t = now - t0, acc = 0, q = null;
+      if (!took && t >= up - LEAD) { took = true; take(); }
+      for (var k = 0; k < seq.length; k++) { acc += seq[k].ms; if (t < acc) { q = seq[k]; break; } }
+      if (!q) { walker.hr = 0; walker.dy = 0; frame('idle'); placeW(); return; }
+      if (q.f !== walker.f || (q.dy || 0) !== walker.dy) { walker.dy = q.dy || 0; frame(q.f); placeW(); }
+      walker.hr = hm.raf(step);
+    });
   }
-  hm.listen(walker.el, 'animationend', function (e) { if (e.animationName === 'hop') walker.el.classList.remove('hop'); });
+  /* a hop under way stops where it is: on the ground, standing (a caller that draws him otherwise does so after) */
+  function settle() {
+    if (!walker.hr && !walker.dy) return;
+    var was = walker.hr;
+    hm.caf(walker.hr); walker.hr = 0;
+    if (walker.dy) { walker.dy = 0; placeW(); }
+    if (was) frame('idle');
+  }
+  /* ground covered t ms into a walk of dist px at v px/ms, speed rising over r0 ms and falling over the last r1 ms
+     (a walk too short for both ramps has them shortened alike, so it never overshoots); it takes dist / v + (r0 + r1) / 2 */
+  function shrink(dist, v, r0, r1) { return Math.min(1, dist / v / ((r0 + r1) / 2 || 1)); }
+  function walkMs(dist, v, r0, r1) { return dist / v + shrink(dist, v, r0, r1) * (r0 + r1) / 2; }
+  function eased(t, dist, v, r0, r1) {
+    var k = shrink(dist, v, r0, r1), T = walkMs(dist, v, r0, r1);
+    r0 *= k; r1 *= k;
+    if (t <= 0) return 0;
+    if (t >= T) return dist;
+    if (t < r0) return v * t * t / (2 * r0);
+    if (t > T - r1) return dist - v * (T - t) * (T - t) / (2 * r1);
+    return v * r0 / 2 + v * (t - r0);
+  }
+  /* his legs by the ground covered: the frame of GAIT at this point of two strides */
+  function gait(d, stride) {
+    var ph = (d / (2 * stride)) % 1, a = 0;
+    for (var k = 0; k < GAIT.length; k++) { a += GAIT[k].share; if (ph < a) return GAIT[k].f; }
+    return GAIT[GAIT.length - 1].f;
+  }
   /* returns how long the walk will take, in ms */
   function walkTo(i) {
     var W = walker;
     if (W.at === i && !W.walking) { if (!W.act) hop(); arrive(i); return 0; }
     if (W.walking && W.to === i) return Math.max(0, W.end - performance.now());
     var side = cx(i) >= W.x ? 'l' : 'r', tx = restX(i, side), dx = tx - W.x, dist = Math.abs(dx);
+    var going = W.walking && W.cruise;       /* on his way at full pace: he turns without the lean and keeps it, and his stride */
     hm.caf(W.raf);
     stopAct();
+    settle();
     W.to = i; W.side = side;
     if (dist >= 1) W.dir = dx > 0 ? 1 : -1;
     if ((W.dir < 0) !== W.flip) { W.flip = W.dir < 0; drawW(); }   /* facing the way he goes */
@@ -285,22 +346,27 @@ export function installFigure(hm) {
       hop(); arrive(i);
       return 0;
     }
-    var v = Math.min(VMAX, V0 + VK * dist), D = dist / v * 1000, x0 = W.x, t0 = performance.now();
-    var stride = Math.max(5 * hm.U, v / CAD), led = false;
-    W.walking = true; W.at = -1; W.end = t0 + D;
+    var v = Math.min(VMAX, V0 + VK * dist), r0 = going ? 0 : RAMP, g = going ? 0 : GO.ms;
+    var T = walkMs(dist, v / 1000, r0, RAMP), D = g + T, x0 = W.x, t0 = performance.now();
+    var stride = Math.max(5 * hm.U, v / CAD), ph0 = going ? W.ph * 2 * stride : 0;
+    W.walking = true; W.cruise = false; W.at = -1; W.end = t0 + D;
+    if (g) frame(GO.f);
     W.raf = hm.raf(function step(now) {
-      var p = Math.min(1, (now - t0) / D);
-      W.x = x0 + dx * p;
+      var t = now - t0 - g;
+      if (t < 0) { W.raf = hm.raf(step); return; }   /* the lean before his first step */
+      var d = eased(t, dist, v / 1000, r0, RAMP), fr = gait(ph0 + d, stride);
+      W.ph = ((ph0 + d) / (2 * stride)) % 1;
+      W.cruise = t >= r0 && t <= T - RAMP;
+      W.x = x0 + W.dir * d;
       placeW();
-      var fr = Math.floor(Math.abs(W.x - x0) / stride) % 2 ? 'b' : 'a';
-      if (fr !== W.f) lay(W.x);               /* a foot comes down */
+      if (fr !== W.f && (fr === 'a' || fr === 'b')) lay(W.x);   /* a foot comes down */
       frame(fr);
-      /* the burst leads his last step a little, so its first cells land with the hop */
-      if (!led && (1 - p) * D <= LEAD) { led = true; W.at = i; arrive(i); }
-      if (p < 1) { W.raf = hm.raf(step); return; }
-      W.walking = false; W.at = i;
-      frame('idle');
-      hop();
+      if (now < W.end) { W.raf = hm.raf(step); return; }
+      /* arrived: the scarf swings past, then the hop; the burst leads his take-off a little, so its first cells
+         land with him */
+      W.x = tx; placeW();
+      W.walking = false; W.cruise = false; W.at = i;
+      hop(STOP, function () { arrive(i); });
     });
     return D;
   }
