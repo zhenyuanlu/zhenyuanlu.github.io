@@ -154,7 +154,7 @@ export function mountHome(root, data, opts) {
      they are here waits for them: cities.js) */
   loadScenes();
   try {
-    /* (the mark the sheet waits for before it shows the home: home.css) */
+    /* (the mark that ends the printed look the sheet shows until the engine comes: home.css) */
     flow.setAttribute('data-live', '');
     installLight(hm);
     installInput(hm);

@@ -117,37 +117,39 @@ html[data-grid] .flow { margin-left: calc(round(nearest, calc((100% - var(--fw))
   .flow { min-height: 580px; }
   .hero { top: calc(var(--y) / 900 * 620px); }
 }
-/* the home is shown once the engine has set it on its line (mountHome marks it, data-live): the page as printed is
-   laid out for a window of 1440 x 900, and the first frame is then the home in its place, never that for a moment.
-   Had the engine not come, the page as printed is shown after all, a moment later (2s), and as a reader without
-   script has it (html:not(.js), below). Where the engine's file came and threw, page.js says so at once, and where it
-   did not come, watch.js once the page has loaded, each by taking the js class off; where no module runs at all (each
-   one blocked or failed, watch.js too) this sheet does it alone, from 2s, for as long as the home is not live: the
-   four marks' names for their blank canvases, the cities' line art at rest, the footer line and, on a phone, the
-   names wrapped and the doors lower, where the printed line has them, without the motto and the line under the
-   sentence. A city in hand says its
-   line but keeps its line art (its colour icon is never fetched for it), and there is no fader: without its script
-   it moves nothing, and the early script has set the light already. An engine that comes later sets data-live and
-   takes all of it away; one that comes in time (the home's every visit) meets none of it */
-html.js .flow:not([data-live]) { visibility: hidden; animation: zl-home-show 0s 2s forwards; }
-@keyframes zl-home-show { to { visibility: visible; --net-ic: block; --net-on: 1; } }
+/* the home is shown as printed from the first paint, and the engine takes it over when it comes (mountHome marks it,
+   data-live; A9, the owner's pick A9b, 2026-12-09). Until then it has the look a reader without script has
+   (html:not(.js), below): the four marks' names for their blank canvases, the footer line and, on a phone, the names
+   wrapped and the doors lower, without the motto, the line under the sentence and the quote over the footer line
+   (on a short phone the quote would lie over the city names; the engine shows it only where there is room, so it
+   may appear at the handover but never vanishes; the look without script keeps it). A phone's first paint comes
+   about 0.7s sooner on slow 4G (1.5s to 0.8s); the handover moves the page a little (layout shift 0.05 on a phone,
+   0.01 on a desk). The cities' line art waits 2s: its five pictures (94 KB) would take the engine's bandwidth and
+   bring it 0.5s later, and in time it never needs them. So a city stands as its name alone until the engine draws
+   it, or from 2s, if the engine has not come, with its line art. A city in hand says its line, with no colour icon
+   (it is never fetched for it), and there is no fader: without its script it moves nothing, and the early script
+   has set the light already. Where the engine's file came and threw, page.js takes the js class off at once,
+   and where it did not come, watch.js once the page has loaded; where no module runs at all (each one blocked or
+   failed, watch.js too) this sheet holds the same look alone. An engine that comes later sets data-live and takes
+   all of it away */
+html.js .flow:not([data-live]) { animation: zl-home-ic 0s 2s forwards; }
+@keyframes zl-home-ic { to { --net-ic: block; } }
 html.js .flow:not([data-live]) > .fader { visibility: hidden; }
-/* (two of them come from the frame, inherited (--net-ic, --net-on), not from an animation of their own: an element
-   that is display: none runs none, the line art, and one whose opacity an animation holds is drawn on a layer of its
-   own, its words in grey shades rather than the screen's sharper ones, the footer line. Where a browser animates no
-   custom property, these two stay out, as they were) */
+/* (the line art comes from the frame, inherited (--net-ic), not from an animation of its own: an element that is
+   display: none runs none. Where a browser animates no custom property, it stays out, as it was) */
 html.js .flow:not([data-live]) .city .ic .bw { display: var(--net-ic, none); }
-html.js .flow:not([data-live]) .foot { opacity: var(--net-on, 0); }
+html.js .flow:not([data-live]) .foot { opacity: 1; }
 html.js .flow:not([data-live]) .city .c:is(:hover, :focus-visible) .mem { opacity: 1; }
-html.js .flow:not([data-live]) .soc canvas { animation: zl-net-out 0s 2s forwards; }
-html.js .flow:not([data-live]) .soc .sr { animation: zl-net-name 0s 2s forwards; }
-html.js .flow:not([data-live]) .soc a { animation: zl-net-mark 0s 2s forwards; }
+html.js .flow:not([data-live]) .soc canvas { animation: zl-net-out 0s forwards; }
+html.js .flow:not([data-live]) .soc .sr { animation: zl-net-name 0s forwards; }
+html.js .flow:not([data-live]) .soc a { animation: zl-net-mark 0s forwards; }
 @media (max-width: 999px) {
-  html.js .flow:not([data-live]) .soc { animation: zl-net-marks-m 0s 2s forwards; }
+  html.js .flow:not([data-live]) .soc { animation: zl-net-marks-m 0s forwards; }
   html.js .flow:not([data-live]) .soc a { animation-name: zl-net-mark-m; }
-  html.js .flow:not([data-live]) .door { animation: zl-net-door-m 0s 2s forwards; }
-  html.js .flow:not([data-live]) .mot { animation: zl-net-hide 0s 2s forwards; }
-  html.js .flow:not([data-live]) .fe { animation: zl-net-gone 0s 2s forwards; }   /* (over the marks: out of the flow too) */
+  html.js .flow:not([data-live]) .door { animation: zl-net-door-m 0s forwards; }
+  html.js .flow:not([data-live]) .mot { animation: zl-net-hide 0s forwards; }
+  html.js .flow:not([data-live]) .fe { animation: zl-net-gone 0s forwards; }   /* (over the marks: out of the flow too) */
+  html.js .flow:not([data-live]) .foot.fmh { display: none; }   /* (the quote: above) */
 }
 /* (the rules without script, below, one for one; but a canvas out of the flow rather than not displayed, and a motto
    out of sight rather than out of the flow, which look the same and which older browsers animate too. The name is
@@ -260,7 +262,7 @@ main.lt .say.open ~ .sfx { transform: translateX(var(--g3, 18px)); transition: t
    them, so a tap meant for one never falls in the gap and a mark is 45px tall (it was 37 x 37: the phone audit,
    2026-10-17); nothing is drawn and nothing moves. --sp-soc 13px would give 44 x 44, but moves the doors) */
 @media (max-width: 999px) and (pointer: coarse) { .soc a::before { content: ""; position: absolute; inset: -4px -1px; } }
-/* no script: the four names in grey instead of the marks (and the net's, from 2s, where no module ran: above) */
+/* no script: the four names in grey instead of the marks (and so until the engine comes: above) */
 html:not(.js) .soc canvas { display: none; }
 html:not(.js) .soc .sr { position: static; width: auto; height: auto; overflow: visible; clip-path: none; font-family: var(--f-small); font-size: var(--s); color: var(--grey); }
 html:not(.js) .soc a { padding-right: 4px; }
