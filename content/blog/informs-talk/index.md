@@ -16,4 +16,4 @@ links:
 
 The purpose is to help students understand what kinds of data visualization challenges exist in the real world. We will discuss several techniques to dealing with common issues/problems encountered in the actual world or industry.
 
-![](./encode_decode.webp "Adapted from: Alberto Cairo."){-}
+![A chain from unstructured information to data, structured information, knowledge and wisdom: the designer encodes along it, and the audience decodes back with memory and experience.](./encode_decode.webp "Adapted from: Alberto Cairo."){-}

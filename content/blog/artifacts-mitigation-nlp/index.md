@@ -141,7 +141,7 @@ Table: SNLI accuracies on different experiments. Hypothesis-Only indicates the a
 
 @fig:checklist shows that the pre-trained, finely-tuned ELECTRA-small model exhibits less-than-ideal performance across a variety of predefined tests, as determined by the checklisting tests. The examination of dataset artifacts indicates that the sentiment analysis model performs well in certain tests, including the vocabulary test with single positive words, where the failure rate was only 17.6%, and the NER test of changing names in sentences, where the failure rate was only 8.5%. However, when submitted to a robustness test that included random URLs and handles, the model failed 54.4% of the time. This suggests that the model can detect sentences with a positive sentiment well, but poorly with a negative ones.
 
-![](./table.webp "Checklisting fine-tuned ELECTRA-small model trained on SNLI dataset. Left channel shows the testing type and its description; middel channel presents the number of failed cases out of 500 testing cases, and the failure rate (%); failure examples on the right channel."){#fig:checklist}
+![A CheckList table of failed cases out of 500: the model fails few vocabulary (17.6%) and name-change (8.5%) tests but 94 to 100% of the negation and neutral-word ones.](./table.webp "Checklisting fine-tuned ELECTRA-small model trained on SNLI dataset. Left channel shows the testing type and its description; middel channel presents the number of failed cases out of 500 testing cases, and the failure rate (%); failure examples on the right channel."){#fig:checklist}
 
 The model fail with a 99.8% rate on tests involving basic negations and a 94.4% rate on tests using neutral terms in context. The model also fail 100% of tests that required more sophisticated negations, such as the test in which positive words were negated and neutral terms were sandwiched in the center.
 
@@ -157,7 +157,7 @@ Following the addition of more data, the model's accuracy increases to 89.79 per
 
 Table: SNLI accuracies on different experiments. After data augmentation by using CheckList and WordNet strategies, our accuracy increases to 89.79 on SNLI dataset trained by pre-trained ELECTRA-small model. {#tbl:augmentation}
 
-![](./table_2.webp "Checklisting fine-tuned ELECTRA-small model trained on SNLI dataset. Left channel shows the testing type and its description; middel channel presents the number of failed cases out of 500 testing cases, and the failure rate (%); failure examples on the right channel."){#fig:augmented .full}
+![Failure rates before and after data augmentation: negation tests fall most, “Thought x positive, but it was not” by 94.2 points; robustness and name-change tests rise by 7.8 and 11.1.](./table_2.webp "Checklisting fine-tuned ELECTRA-small model trained on SNLI dataset. Left channel shows the testing type and its description; middel channel presents the number of failed cases out of 500 testing cases, and the failure rate (%); failure examples on the right channel."){#fig:augmented .full}
 
 However, when the data augmentation does not cover all the dataset artifacts in the SNLI dataset, most of the negative challenges remain and the failure rate even increase, such as "INV: Change names in a sentence" which reach up to +11.1% more compared to the model before data augmentation. 
 
