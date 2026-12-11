@@ -8,10 +8,20 @@
  *   node scripts/check-speed.mjs              (or: npm run speed)
  *   node scripts/check-speed.mjs --base https://zhenyuanlu.com
  *   node scripts/check-speed.mjs --runs 3 --profiles phone --pages /,/race/ --json speed.json
+ *   compare a new build with live, loaded in turns so both see the same machine state:
+ *     npm run preview -- --port 4500
+ *     node scripts/check-speed.mjs --base https://zhenyuanlu.com --compare http://localhost:4500
+ *   On this PC Windows reserves ports 4308-4407, so the default preview port 4321 does not start:
+ *   use `npm run preview -- --port 4500` and `--base http://localhost:4500` (or `--compare`).
  *
- * Options: --base <url>  --runs <n, default 5>  --profiles phone,desk
+ * Options: --base <url>  --compare <url>  --runs <n, default 5>  --profiles phone,desk
  *          --pages <paths, comma separated>  --json <file>
- * Exit: 0 all limits pass, 1 a limit fails or a page logs an error, 2 the base does not answer.
+ * Exit: 0 all limits pass, 1 a limit fails or a page logs an error, 2 a base does not answer.
+ *
+ * ABSOLUTE NUMBERS DEPEND ON THE MACHINE. The A1 build measured /race/ phone TBT 113 ms on
+ * 2026-12-08 and about 340 ms on 2026-12-11, on the same PC and the same Chrome 158. A limit
+ * failure is a prompt to rerun with --compare against live or the previous build, not proof
+ * of a regression. Judge a change by the difference of two builds loaded in the same run.
  *
  * Measures, per page and profile, the median of --runs cold loads (cache cleared and
  * disabled before each; runs interleave across the pages):
@@ -19,7 +29,9 @@
  *   TBT        total blocking time: each long task's time over 50 ms, counted after FCP (ms)
  *   Long       longest single task (ms)
  *   CLS        cumulative layout shift
- *   KB, ImgKB  KB transferred in all, and in images (compressed bytes on the wire)
+ *   KB, ImgKB  KB transferred in all, and in images (compressed bytes on the wire) over the
+ *              whole load and settle
+ *   ImgLoad    KB of images finished before the `load` event: the pictures of the first view
  *   Live       home only: ms until the engine takes over (`.flow[data-live]`)
  * Any page error, console error or console warning, and any HTTP status of 400 or more
  * on the page itself, fails the page.
@@ -40,8 +52,11 @@
  * that sits within 10 % of its limit.
  *
  * Chrome: set CHROME to a chrome executable, else the usual install paths are tried.
- * The profile lives in a fresh folder under HEADLESS_TMP (else the OS temp folder) and is
- * removed at the end; only the Chrome process this script started is stopped.
+ * The profile lives in a fresh folder under HEADLESS_TMP (else the OS temp folder) with an
+ * owner file, and is removed at the end; Chrome is closed gracefully, then only the process
+ * this script started is killed (by PID). Folders left by a dead run are swept at launch.
+ * This follows rules 1 to 4 of overview/docs/machine-storage.md; rule 5 (the shared launcher)
+ * cannot apply to a standalone file in the production repo.
  */
 import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -57,7 +72,8 @@ import path from 'node:path';
  *   - Where it misses, the limit is that median plus 10 %, rounded up, and `goal` carries the target.
  *   - Other phone TBT and longest-task guards: worse median plus 10 %, rounded up, with a floor
  *     (TBT 50 ms, longest task 110 ms) so a page that measures 0 is not held to 0.
- *   - Every page: CLS at most 0.1 on both profiles. */
+ *   - Every page: CLS at most 0.1 on both profiles.
+ * They are absolute numbers: see the note in the header about machine load. */
 const PLAN = 'docs/plans/2026-12-08-speed-and-pixel-detail.md';
 const cls = { max: 0.1, src: 'CLS rule for every page' };
 const tbtFloor = { max: 50, src: 'floor: both medians 0 to 3 ms' };
@@ -83,7 +99,8 @@ const LIMITS = {
   '/see/': {
     phone: {
       lcp: { max: 2500, goal: 1500, src: `live 2268 ms (prev 1988); +10 %; goal: ${PLAN} A3` },
-      imgkb: { max: 822, goal: 400, src: `746 KB on both; +10 %; goal: ${PLAN} A3` },
+      imgload: { max: 491, goal: 400, src: `446 KB on live and prev in every run; +10 %; goal: ${PLAN} A3 (pictures before the load event)` },
+      imgkb: { max: 822, src: '746 KB on both; +10 %; guard on the whole load and settle' },
       tbt: tbtFloor, long: { max: 110, src: 'live 98 ms (prev 0); +10 %' }, cls,
     },
     desk: { cls },
@@ -109,17 +126,18 @@ const PROFILES = {
 const METRICS = [
   { key: 'fcp', label: 'FCP' }, { key: 'lcp', label: 'LCP' }, { key: 'tbt', label: 'TBT' },
   { key: 'long', label: 'Long' }, { key: 'cls', label: 'CLS' }, { key: 'kb', label: 'KB' },
-  { key: 'imgkb', label: 'ImgKB' }, { key: 'live', label: 'Live', only: '/' },
+  { key: 'imgkb', label: 'ImgKB' }, { key: 'imgload', label: 'ImgLoad' }, { key: 'live', label: 'Live', only: '/' },
 ];
 const SETTLE_MS = 4000;
 const LOAD_TIMEOUT_MS = 60000;
 
 /* ---- options ---------------------------------------------------------------------- */
 function parseArgs(argv) {
-  const o = { base: 'http://localhost:4321', runs: 5, profiles: Object.keys(PROFILES), pages: PAGES, json: '' };
+  const o = { base: 'http://localhost:4321', compare: '', runs: 5, profiles: Object.keys(PROFILES), pages: PAGES, json: '' };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i], v = argv[i + 1];
     if (a === '--base') { o.base = v.replace(/\/+$/, ''); i++; }
+    else if (a === '--compare') { o.compare = v.replace(/\/+$/, ''); i++; }
     else if (a === '--runs') { o.runs = Math.max(1, parseInt(v, 10) || 5); i++; }
     else if (a === '--profiles') { o.profiles = v.split(',').filter(Boolean); i++; }
     else if (a === '--pages') { o.pages = v.split(',').filter(Boolean).map((p) => (p.startsWith('/') ? p : `/${p}`)); i++; }
@@ -157,20 +175,47 @@ function stopChrome() {
   }
   chrome = null;
 }
-function removeRunDir() {
-  if (!runDir) return;
+function removeRunDir(dir = runDir) {
+  if (!dir) return;
   for (let i = 0; i < 10; i++) {
-    try { fs.rmSync(runDir, { recursive: true, force: true }); break; } catch { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 300); }
+    try {
+      for (const sub of ['profile', 'tmp']) fs.rmSync(path.join(dir, sub), { recursive: true, force: true });
+      fs.rmSync(path.join(dir, 'owner.json'), { force: true }); /* the owner file goes last */
+      fs.rmdirSync(dir);
+      break;
+    } catch { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 300); }
   }
-  runDir = '';
+  if (dir === runDir) runDir = '';
 }
 function cleanup() { stopChrome(); removeRunDir(); }
 process.on('exit', cleanup);
 for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { cleanup(); process.exit(130); });
 
+const alive = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
+/* Remove run folders of dead runs: this host, and both the node and the chrome PID gone. */
+function sweepStale(base) {
+  for (const name of fs.readdirSync(base)) {
+    if (!name.startsWith('check-speed-')) continue;
+    const dir = path.join(base, name);
+    try {
+      const own = JSON.parse(fs.readFileSync(path.join(dir, 'owner.json'), 'utf8'));
+      if (own.host === os.hostname() && !alive(own.node) && !alive(own.chrome)) removeRunDir(dir);
+    } catch { /* no owner file: not ours to judge */ }
+  }
+}
+
+/* Ask Chrome to close, wait a moment, then kill the tree by PID and remove the run folder. */
+async function closeChrome(c) {
+  try { await Promise.race([c.send('Browser.close'), sleep(1500)]); } catch { /* socket closed already */ }
+  for (let i = 0; i < 10 && chrome && chrome.exitCode === null; i++) await sleep(200);
+  c.close();
+  cleanup();
+}
+
 async function launchChrome() {
   const base = process.env.HEADLESS_TMP || os.tmpdir();
   fs.mkdirSync(base, { recursive: true });
+  sweepStale(base);
   runDir = fs.mkdtempSync(path.join(base, 'check-speed-'));
   const profile = path.join(runDir, 'profile'), tmp = path.join(runDir, 'tmp');
   fs.mkdirSync(tmp, { recursive: true });
@@ -181,7 +226,7 @@ async function launchChrome() {
   fs.writeFileSync(path.join(runDir, 'owner.json'), JSON.stringify({ host: os.hostname(), node: process.pid, chrome: chrome.pid }));
   const portFile = path.join(profile, 'DevToolsActivePort');
   for (let i = 0; i < 100; i++) {
-    if (fs.existsSync(portFile)) { const port = fs.readFileSync(portFile, 'utf8').split('\n')[0]; if (port) return Number(port); }
+    try { const port = fs.readFileSync(portFile, 'utf8').split('\n')[0]; if (port) return Number(port); } catch { /* not written yet, or Chrome still holds it */ }
     await sleep(200);
   }
   throw new Error('Chrome did not open its DevTools port');
@@ -221,7 +266,7 @@ const OBSERVERS = `(() => { const p = window.__p = { lcp: 0, fcp: 0, lt: [], cls
 async function loadOnce(c, url, errors) {
   await c.send('Network.clearBrowserCache');
   const reqs = new Map();
-  let bytes = 0, img = 0, mainStatus = 0;
+  let bytes = 0, img = 0, imgLoad = 0, mainStatus = 0, loadFired = false;
   const onNet = (m) => {
     const p = m.params;
     if (m.method === 'Network.requestWillBeSent') reqs.set(p.requestId, { url: p.request.url });
@@ -230,7 +275,7 @@ async function loadOnce(c, url, errors) {
       if (p.type === 'Document' && !mainStatus) mainStatus = p.response.status;
     } else if (m.method === 'Network.loadingFinished') {
       bytes += p.encodedDataLength;
-      if (reqs.get(p.requestId)?.type === 'Image') img += p.encodedDataLength;
+      if (reqs.get(p.requestId)?.type === 'Image') { img += p.encodedDataLength; if (!loadFired) imgLoad += p.encodedDataLength; }
     }
   };
   const onErr = (m) => {
@@ -239,9 +284,10 @@ async function loadOnce(c, url, errors) {
     else if (m.method === 'Runtime.consoleAPICalled' && (p.type === 'error' || p.type === 'warning')) errors.add(`console.${p.type}: ${p.args.map((a) => a.value ?? a.description ?? '').join(' ').slice(0, 160)}`);
   };
   c.on(onNet); c.on(onErr);
-  const loaded = new Promise((res) => { const l = (m) => { if (m.method === 'Page.loadEventFired') { c.off(l); res(); } }; c.on(l); });
+  const loaded = new Promise((res) => { const l = (m) => { if (m.method === 'Page.loadEventFired') { loadFired = true; c.off(l); res(); } }; c.on(l); });
   await c.send('Page.navigate', { url });
   await Promise.race([loaded, sleep(LOAD_TIMEOUT_MS)]);
+  loadFired = true;
   await sleep(SETTLE_MS);
   await c.send('Runtime.evaluate', { expression: 'new Promise((r) => (window.requestIdleCallback ? requestIdleCallback(() => r(1), { timeout: 3000 }) : setTimeout(r, 500)))', awaitPromise: true });
   const res = await c.send('Runtime.evaluate', { expression: 'JSON.stringify(window.__p || null)', returnByValue: true });
@@ -252,15 +298,22 @@ async function loadOnce(c, url, errors) {
   const tbt = p.lt.filter(([s]) => s >= p.fcp).reduce((a, [, d]) => a + Math.max(0, d - 50), 0);
   return {
     fcp: Math.round(p.fcp), lcp: Math.round(p.lcp), tbt: Math.round(tbt), long: Math.round(Math.max(0, ...p.lt.map(([, d]) => d))),
-    cls: Math.round(p.cls * 1000) / 1000, kb: Math.round(bytes / 1000), imgkb: Math.round(img / 1000), live: Math.round(p.live),
+    cls: Math.round(p.cls * 1000) / 1000, kb: Math.round(bytes / 1000), imgkb: Math.round(img / 1000),
+    imgload: Math.round(imgLoad / 1000), live: Math.round(p.live),
   };
 }
 
 /* ---- run -------------------------------------------------------------------------- */
 async function main() {
   const o = parseArgs(process.argv.slice(2));
-  try { await fetch(o.base + '/', { signal: AbortSignal.timeout(8000) }); }
-  catch { console.error(`No answer from ${o.base}. Run \`npm run build\` then \`npm run preview\`, or pass --base <url>.`); process.exit(2); }
+  const bases = o.compare ? [o.base, o.compare] : [o.base];
+  for (const b of bases) {
+    try { await fetch(b + '/', { signal: AbortSignal.timeout(8000) }); }
+    catch {
+      console.error(`No answer from ${b}. Run \`npm run build\` then \`npm run preview\`, or pass --base <url>. On this PC Windows reserves ports 4308-4407 (so 4321 fails): use \`npm run preview -- --port 4500\` and \`--base http://localhost:4500\` (or \`--compare\`).`);
+      process.exit(2);
+    }
+  }
 
   const started = Date.now();
   const port = await launchChrome();
@@ -270,69 +323,88 @@ async function main() {
   await c.send('Network.setBlockedURLs', { urls: ['*googletagmanager.com*', '*google-analytics.com*'] });
   await c.send('Page.addScriptToEvaluateOnNewDocument', { source: OBSERVERS });
 
-  const runs = {}; /* runs[profile][page] = [metrics...] */
-  const errs = {}; /* errs[profile][page] = Set */
+  const runs = {}, errs = {}; /* runs[base][profile][page] = [metrics...]; errs likewise = Set */
+  for (const b of bases) { runs[b] = {}; errs[b] = {}; }
   for (const pn of o.profiles) {
     const P = PROFILES[pn];
     await c.send('Emulation.setDeviceMetricsOverride', { width: P.w, height: P.h, deviceScaleFactor: P.dpr, mobile: P.mobile });
     await c.send('Emulation.setTouchEmulationEnabled', { enabled: P.mobile });
     await c.send('Emulation.setCPUThrottlingRate', { rate: P.cpu });
     await c.send('Network.emulateNetworkConditions', P.net ? { offline: false, ...P.net } : { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
-    runs[pn] = {}; errs[pn] = {};
-    for (const pg of o.pages) { runs[pn][pg] = []; errs[pn][pg] = new Set(); }
+    for (const b of bases) { runs[b][pn] = {}; errs[b][pn] = {}; for (const pg of o.pages) { runs[b][pn][pg] = []; errs[b][pn][pg] = new Set(); } }
     for (let r = 0; r < o.runs; r++) {
       for (const pg of (r % 2 ? [...o.pages].reverse() : o.pages)) {
-        process.stderr.write(`\r${pn} run ${r + 1}/${o.runs} ${pg}          `);
-        runs[pn][pg].push(await loadOnce(c, o.base + pg, errs[pn][pg]));
+        /* both bases load one after the other, the first one alternating, so they see the same machine state */
+        for (const b of (r % 2 ? [...bases].reverse() : bases)) {
+          process.stderr.write(`\r${pn} run ${r + 1}/${o.runs} ${pg}          `);
+          runs[b][pn][pg].push(await loadOnce(c, b + pg, errs[b][pn][pg]));
+        }
       }
     }
   }
   process.stderr.write('\r' + ' '.repeat(50) + '\r');
-  c.close();
-  cleanup();
+  await closeChrome(c);
 
   /* ---- report ---- */
   let fails = 0;
   const notes = [], medians = {};
-  console.log(`Speed check ${o.base}  runs=${o.runs}  Google Analytics and Tag Manager blocked  cache off, ${SETTLE_MS / 1000} s settle`);
+  const cols = (pg) => METRICS.filter((x) => !x.only || x.only === pg);
+  console.log(`Speed check  runs=${o.runs}  Google Analytics and Tag Manager blocked  cache off, ${SETTLE_MS / 1000} s settle`);
+  for (const b of bases) medians[b] = {};
   for (const pn of o.profiles) {
     const P = PROFILES[pn];
     console.log(`\n${pn}: ${P.w}x${P.h} @${P.dpr}x${P.mobile ? ', mobile' : ''}, CPU ${P.cpu}x${P.net ? ', slow 4G' : ', no throttle'}`);
-    medians[pn] = {};
-    const rows = [];
-    for (const pg of o.pages) {
-      const m = Object.fromEntries(METRICS.map(({ key }) => [key, median(runs[pn][pg].map((r) => r[key]))]));
-      medians[pn][pg] = m;
-      const lim = LIMITS[pg]?.[pn] || {};
-      const bad = [];
-      const cells = METRICS.filter((x) => !x.only || x.only === pg).map(({ key, label }) => {
-        const l = lim[key];
-        let cell = `${label} ${m[key]}`;
-        if (l) {
-          cell += `/${l.max}`;
-          if (m[key] > l.max) bad.push(`${label} ${m[key]} is over its limit ${l.max}`);
-          if (l.goal !== undefined && m[key] > l.goal) notes.push(`${pn} ${pg} ${label}: ${m[key]}, goal ${l.goal}`);
-        }
-        return cell;
-      });
-      for (const e of errs[pn][pg]) bad.push(`error ${e}`);
-      if (bad.length) fails++;
-      rows.push({ page: pg, status: bad.length ? 'FAIL' : 'PASS', cells, bad });
+    for (const b of bases) {
+      medians[b][pn] = {};
+      if (o.compare) console.log(`  [${b === o.base ? 'base' : 'compare'}] ${b}`);
+      const rows = [];
+      for (const pg of o.pages) {
+        const m = Object.fromEntries(METRICS.map(({ key }) => [key, median(runs[b][pn][pg].map((r) => r[key]))]));
+        medians[b][pn][pg] = m;
+        const lim = LIMITS[pg]?.[pn] || {};
+        const bad = [];
+        const cells = cols(pg).map(({ key, label }) => {
+          const l = lim[key];
+          let cell = `${label} ${m[key]}`;
+          if (l) {
+            cell += `/${l.max}`;
+            if (m[key] > l.max) bad.push(`${label} ${m[key]} is over its limit ${l.max}`);
+            if (l.goal !== undefined && m[key] > l.goal) notes.push(`${pn} ${pg} ${label}: ${m[key]}, goal ${l.goal}${o.compare ? ` (${b === o.base ? 'base' : 'compare'})` : ''}`);
+          }
+          return cell;
+        });
+        for (const e of errs[b][pn][pg]) bad.push(`error ${e}`);
+        if (bad.length) fails++;
+        rows.push({ page: pg, status: bad.length ? 'FAIL' : 'PASS', cells, bad });
+      }
+      const w = Math.max(...rows.map((r) => r.page.length));
+      for (const r of rows) {
+        console.log(`${r.status}  ${r.page.padEnd(w)}  ${r.cells.join('  ')}`);
+        for (const x of r.bad) console.log(`      ! ${x}`);
+      }
     }
-    const w = Math.max(...rows.map((r) => r.page.length));
-    for (const r of rows) {
-      console.log(`${r.status}  ${r.page.padEnd(w)}  ${r.cells.join('  ')}`);
-      for (const b of r.bad) console.log(`      ! ${b}`);
+    if (o.compare) {
+      console.log(`  difference (compare minus base, ms or KB; % of base)`);
+      const w = Math.max(...o.pages.map((p) => p.length));
+      for (const pg of o.pages) {
+        const a = medians[o.base][pn][pg], d = medians[o.compare][pn][pg];
+        const cells = cols(pg).map(({ key, label }) => {
+          const diff = Math.round((d[key] - a[key]) * 1000) / 1000;
+          const pct = a[key] ? ` ${diff >= 0 ? '+' : ''}${Math.round((diff / a[key]) * 100)}%` : '';
+          return `${label} ${diff >= 0 ? '+' : ''}${diff}${pct}`;
+        });
+        console.log(`diff  ${pg.padEnd(w)}  ${cells.join('  ')}`);
+      }
     }
   }
   console.log('\n(each cell: median/limit; no limit means not checked)');
   if (notes.length) { console.log('\nGoals not met yet (note only):'); for (const n of notes) console.log(`  ${n}`); }
   const secs = Math.round((Date.now() - started) / 1000);
-  console.log(`\n${fails ? 'FAIL' : 'PASS'}: ${fails} failing of ${o.profiles.length * o.pages.length} page rows, ${secs} s`);
+  console.log(`\n${fails ? 'FAIL' : 'PASS'}: ${fails} failing of ${bases.length * o.profiles.length * o.pages.length} page rows, ${secs} s`);
 
   if (o.json) {
-    const errors = Object.fromEntries(Object.entries(errs).map(([pn, v]) => [pn, Object.fromEntries(Object.entries(v).map(([pg, s]) => [pg, [...s]]))]));
-    fs.writeFileSync(o.json, JSON.stringify({ base: o.base, runs: o.runs, date: new Date().toISOString(), medians, all: runs, errors }, null, 1));
+    const errors = Object.fromEntries(Object.entries(errs).map(([b, bv]) => [b, Object.fromEntries(Object.entries(bv).map(([pn, v]) => [pn, Object.fromEntries(Object.entries(v).map(([pg, s]) => [pg, [...s]]))]))]));
+    fs.writeFileSync(o.json, JSON.stringify({ bases, runs: o.runs, date: new Date().toISOString(), medians, all: runs, errors }, null, 1));
   }
   process.exit(fails ? 1 : 0);
 }
