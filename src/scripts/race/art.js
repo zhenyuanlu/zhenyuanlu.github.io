@@ -51,14 +51,14 @@ export function skyPlan(A, RW, ox, S, wx, st) {
   function fits(G, gx, gy) {
     for (var j = 0; j < G.length; j++) for (var k = 0; k < G[j].length; k++) {
       var ch = G[j][k], X = gx + k, Y = gy + j;
-      if (ch !== '#' && ch !== 'u') continue;
+      if (ch === '.') continue;
       if (X < 0 || Y < 0 || X >= RW || Y >= H || bad[Y * RW + X] || taken[Y * RW + X]) return false;
     }
     return true;
   }
   function put(G, gx, gy, col) {
     out.push({ G: G, x: gx, y: gy, col: col });
-    for (var j = 0; j < G.length; j++) for (var k = 0; k < G[j].length; k++) if (G[j][k] === '#' || G[j][k] === 'u') taken[(gy + j) * RW + gx + k] = 1;
+    for (var j = 0; j < G.length; j++) for (var k = 0; k < G[j].length; k++) if (G[j][k] !== '.') taken[(gy + j) * RW + gx + k] = 1;
   }
   function find(G, xs, gy, col) { for (var n = 0; n < xs.length; n++) if (fits(G, xs[n], gy)) { put(G, xs[n], gy, col); return xs[n]; } return null; }
   function span(a, b) { var r = [], v; if (a <= b) for (v = a; v <= b; v++) r.push(v); else for (v = a; v >= b; v--) r.push(v); return r; }

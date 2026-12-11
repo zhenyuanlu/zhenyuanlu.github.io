@@ -68,7 +68,7 @@ const showToc = heads.length >= 2;
 const links = d.links.map((l) => {
   const K = LINK_KINDS[l.kind];
   const own = l.href.startsWith('/');
-  return { href: own ? url(l.href) : l.href, word: l.label || K.word, sign: signPath(K.sign), own };
+  return { href: own ? url(l.href) : l.href, word: l.label || K.word, sign: signPath(K.sign), tone: signPath(K.sign, '+'), own };
 });
 
 // ---- the cover: on the measure, or as wide as the post says; a video plays only when asked. A picture comes in
@@ -136,7 +136,7 @@ const SHARE_SVG = 'M4 0h1v1h-1zM3 1h3v1h-3zM2 2h1v1h-1zM4 2h1v4h-1zM6 2h1v1h-1zM
     </div>
     {links.length > 0 && (
       <ul class="b-lk a-lk" aria-label={talk ? 'the talk’s links' : 'the post’s links'}>{links.map((l) => (
-        <li><a class="k" href={l.href} {...(l.own ? {} : { target: '_blank', rel: 'noopener noreferrer' })}><svg class="b-ic" viewBox="0 0 9 9" aria-hidden="true" focusable="false"><path d={l.sign}></path></svg><span>{l.word}</span></a></li>
+        <li><a class="k" href={l.href} {...(l.own ? {} : { target: '_blank', rel: 'noopener noreferrer' })}><svg class="b-ic" viewBox="0 0 9 9" aria-hidden="true" focusable="false"><path d={l.sign}></path>{l.tone && <path class="b-ic2" d={l.tone}></path>}</svg><span>{l.word}</span></a></li>
       ))}</ul>
     )}
   </header>

@@ -63,9 +63,12 @@
 #inner .b-lk .k { display: inline-flex; align-items: center; gap: 6px; margin-left: 0; white-space: nowrap; }
 #inner .b-sec .b-lk .k { color: var(--ink); }
 #inner .b-sec .b-lk .k:is(:hover, :focus-visible) { color: var(--accent); }
+/* a sign's inner part in a second tone of its colour (lib/signs.ts '+'): the ink 55% over the paper at rest, the accent 60% in hand */
+.b-ic .b-ic2 { fill-opacity: .55; }
+#inner .b-sec .b-lk .k:is(:hover, :focus-visible) .b-ic2 { fill-opacity: .6; }
 /* (a touch screen, where nothing hovers, keeps :hover on the link a finger last tapped: there it keeps its ink at rest, its
    sign with it; the keyboard's focus keeps the accent) */
-@media (hover: none) { #inner .b-sec .b-lk .k:hover:not(:focus-visible) { color: var(--ink); } }
+@media (hover: none) { #inner .b-sec .b-lk .k:hover:not(:focus-visible) { color: var(--ink); } #inner .b-sec .b-lk .k:hover:not(:focus-visible) .b-ic2 { fill-opacity: .55; } }
 /* (a sign's cell is a whole number of device pixels, --b-px, and scripts/build/index.js starts each sign on one; it
    takes its word's colour) */
 .b-ic { flex: none; width: calc(9 * var(--b-px, 1px)); height: calc(9 * var(--b-px, 1px)); fill: currentColor; shape-rendering: crispEdges; transition: fill var(--t-hover) var(--ease-out); }

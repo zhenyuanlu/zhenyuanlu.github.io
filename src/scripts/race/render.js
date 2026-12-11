@@ -6,7 +6,7 @@
 // the draft's own.
 import { half, hdOn, picOf } from './art.js';
 import { css, over, rgb, tint, tintC } from './colour.js';
-import { BOX, DISC, DISC2, FLAG, LAB, LAKE, MAN, MED, MED_F_NIGHT, MED_RIM, RED, RING, RING2, STOP, TERR, WXC } from './consts.js';
+import { BOX, DISC, DISC2, FLAG, FLAG_LIT, FLAG_LIT_NIGHT, FLAG_SHADE, LAB, LAKE, MAN, MED, MED_F_NIGHT, MED_LIT, MED_RIM, MED_SHADE, RED, RING, RING2, STOP, TERR, WX_SHADE, WXC } from './consts.js';
 
 export function installRender(pg) {
   var S = pg.S, cv = pg.cv;
@@ -20,7 +20,11 @@ export function installRender(pg) {
       lake: css(over(tintC(LAKE[0], st === 'dusk' ? 'day' : st, bg), bg, LAKE[1][st] || LAKE[1].day)),
       ring: css(over(ink, bg, 0.67)),
       wx: {}, red: tint(RED, st === 'dusk' ? 'day' : st, bg) };
-    Object.keys(WXC).forEach(function (k) { K.wx[k] = css(st === 'night' ? rgb(WXC[k].night) : tintC(WXC[k][st] || WXC[k].day, st === 'dusk' ? 'day' : st, bg)); });
+    var wc = {}, redC = tintC(RED, st === 'dusk' ? 'day' : st, bg);
+    Object.keys(WXC).forEach(function (k) { wc[k] = st === 'night' ? rgb(WXC[k].night) : tintC(WXC[k][st] || WXC[k].day, st === 'dusk' ? 'day' : st, bg); K.wx[k] = css(wc[k]); });
+    /* (the glyphs' two shades and the pennant's: consts.js G_MOON / G_CLOUD / G_OVER, PENNANT_SHADE) */
+    K.wx.mid = css(over(wc.under, wc.cloud, 0.5)); K.wx.shade = css(over(bg, wc.sun, WX_SHADE));
+    K.redL = css(over([255, 255, 255], redC, st === 'night' ? FLAG_LIT_NIGHT : FLAG_LIT)); K.redD = css(over([0, 0, 0], redC, FLAG_SHADE));
     return K;
   }
   /* a medal: v7b's flat disc, its outer cells (the qualified ring's) a step toward the ink, so gold and silver hold
@@ -30,9 +34,12 @@ export function installRender(pg) {
     list.forEach(function (m, j) {
       var nf = m === 'f' && K.st === 'night', base = m === 'q' ? null : nf ? MED_F_NIGHT.fill : MED[m] || MED[3];
       var rim = nf ? css(MED_F_NIGHT.rim) : base ? css(over(K.ink, base, MED_RIM)) : K.ring, fill = base ? css(base) : null;
+      /* (HD: the lit and the shaded arcs, DISC2's l and d) */
+      var lit = base ? css(over([255, 255, 255], base, MED_LIT)) : null, dark = base ? css(over([0, 0, 0], base, MED_SHADE)) : null;
       for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) {
+        var dc = D[y][x];
         if (Rg[y][x] === '#') c.fillStyle = rim;
-        else if (fill && D[y][x] === '#') c.fillStyle = fill;
+        else if (fill && dc !== '.') c.fillStyle = dc === 'l' ? lit : dc === 'd' ? dark : fill;
         else continue;
         if (hd) half(c, (x0 + j * 6) * u, y0 * u, u, x, y); else c.fillRect((x0 + j * 6 + x) * u, (y0 + y) * u, u, u);
       }

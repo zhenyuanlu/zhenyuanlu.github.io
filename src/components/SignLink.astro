@@ -2,7 +2,8 @@
 // A link with its small pixel sign before its word (the draft v2ac's build.js link()): build's paper, code, data,
 // app, a write-up and a talk's notes. The sign is 9 x 9 cells (lib/signs.ts), an SVG of whole cells; the page's
 // script sets its cell to whole device pixels and starts it on one (scripts/build/index.js). A link to another site
-// opens in a new tab, without the referrer.
+// opens in a new tab, without the referrer. A sign's inner part, where it has one, is a second path in a lighter tone
+// (lib/signs.ts '+', class b-ic2).
 import { signPath, type Sign } from '../lib/signs';
 
 interface Props {
@@ -15,5 +16,6 @@ interface Props {
   own?: boolean;
 }
 const { href, word, sign, label, own = false } = Astro.props;
+const tone = signPath(sign, '+');
 ---
-<a class="k" data-k={sign} href={href} {...(own ? {} : { target: '_blank', rel: 'noopener noreferrer' })} aria-label={`${label}, ${word}`}><svg class="b-ic" viewBox="0 0 9 9" aria-hidden="true" focusable="false"><path d={signPath(sign)}></path></svg><span>{word}</span></a>
+<a class="k" data-k={sign} href={href} {...(own ? {} : { target: '_blank', rel: 'noopener noreferrer' })} aria-label={`${label}, ${word}`}><svg class="b-ic" viewBox="0 0 9 9" aria-hidden="true" focusable="false"><path d={signPath(sign)}></path>{tone && <path class="b-ic2" d={tone}></path>}</svg><span>{word}</span></a>
