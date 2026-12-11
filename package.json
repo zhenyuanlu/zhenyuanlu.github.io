@@ -15,6 +15,7 @@
     "preview": "astro preview",
     "build:lan": "node scripts/build-lan.mjs",
     "new:post": "node scripts/new-post.mjs",
+    "speed": "node scripts/check-speed.mjs",
     "check": "astro check && astro build --force && node scripts/check-dist.mjs && node scripts/check-budget.mjs"
   },
   "dependencies": {
