@@ -45,11 +45,11 @@
  *
  * Limits are in LIMITS below. A `max` fails the row. A `goal` is the plan's target where
  * today's median misses it: a miss is shown as a note, not a failure. A limit set from
- * a median is that median plus 10 %, rounded up; it guards against going backwards.
+ * a median is that median plus 25 % (timing) or 10 % (bytes), rounded up; it guards against going backwards.
  *
  * Numbers move with the load of the machine and the network. Compare runs taken the same
  * way (same host, nothing else heavy running), and run again before you believe a fail
- * that sits within 10 % of its limit.
+ * that sits within 25 % of its limit.
  *
  * Chrome: set CHROME to a chrome executable, else the usual install paths are tried.
  * The profile lives in a fresh folder under HEADLESS_TMP (else the OS temp folder) with an
@@ -68,51 +68,53 @@ import path from 'node:path';
  * (their medians still print). Source comments say how each value was chosen. */
 /* How the numbers were chosen (medians of 5 cold runs, 2026-12-11; "live" = https://zhenyuanlu.com,
  * "prev" = a local `astro preview` of the same code):
- *   - Where today's median (the worse of live and prev) meets the plan's target, the limit is the target.
- *   - Where it misses, the limit is that median plus 10 %, rounded up, and `goal` carries the target.
- *   - Other phone TBT and longest-task guards: worse median plus 10 %, rounded up, with a floor
- *     (TBT 50 ms, longest task 110 ms) so a page that measures 0 is not held to 0.
+ *   - Timing rows (FCP, LCP, TBT, longest task): the worse of the live and prev medians plus 25 %,
+ *     rounded up. Medians of whole runs swing about +-20 % on one PC in a day, so a tighter limit
+ *     fails by chance. Floors: TBT 50 ms, longest task 110 ms, so a page that measures 0 is not
+ *     held to 0.
+ *   - Byte rows (imgload, imgkb): plus 10 %, rounded up; bytes do not move with machine load.
+ *   - Where a plan target is missed today, the row also carries it as `goal` (a note, not a fail).
  *   - Every page: CLS at most 0.1 on both profiles.
  * They are absolute numbers: see the note in the header about machine load. */
 const PLAN = 'docs/plans/2026-12-08-speed-and-pixel-detail.md';
 const cls = { max: 0.1, src: 'CLS rule for every page' };
 const tbtFloor = { max: 50, src: 'floor: both medians 0 to 3 ms' };
-const longFloor = { max: 110, src: 'floor: medians 0 to 98 ms' };
+const longFloor = { max: 110, src: 'floor: medians under 90 ms' };
 const LIMITS = {
   '/': {
     phone: {
-      fcp: { max: 930, goal: 800, src: `live 844 ms, prev 764 ms; +10 %; goal: ${PLAN} A2` },
-      tbt: { max: 220, goal: 100, src: `prev 198 ms (live 16); +10 %; goal: ${PLAN} A2` },
-      long: { max: 425, src: 'live 386 ms (prev 241); +10 %' },
+      fcp: { max: 1055, goal: 800, src: `live 844 ms, prev 764 ms; +25 %; goal: ${PLAN} A2` },
+      tbt: { max: 248, goal: 100, src: `prev 198 ms (live 16); +25 %; goal: ${PLAN} A2` },
+      long: { max: 483, src: 'live 386 ms (prev 241); +25 %' },
       cls,
     },
     desk: { cls },
   },
   '/race/': {
     phone: {
-      tbt: { max: 405, goal: 200, src: `live 367 ms (prev 336); +10 %; goal: ${PLAN} A1` },
-      long: { max: 285, goal: 150, src: `live 258 ms (prev 249); +10 %; goal: ${PLAN} A1` },
+      tbt: { max: 459, goal: 200, src: `live 367 ms (prev 336); +25 %; goal: ${PLAN} A1` },
+      long: { max: 323, goal: 150, src: `live 258 ms (prev 249); +25 %; goal: ${PLAN} A1` },
       cls,
     },
     desk: { cls },
   },
   '/see/': {
     phone: {
-      lcp: { max: 2500, goal: 1500, src: `live 2268 ms (prev 1988); +10 %; goal: ${PLAN} A3` },
+      lcp: { max: 2835, goal: 1500, src: `live 2268 ms (prev 1988); +25 %; goal: ${PLAN} A3` },
       imgload: { max: 491, goal: 400, src: `446 KB on live and prev in every run; +10 %; goal: ${PLAN} A3 (pictures before the load event)` },
       imgkb: { max: 822, src: '746 KB on both; +10 %; guard on the whole load and settle' },
-      tbt: tbtFloor, long: { max: 110, src: 'live 98 ms (prev 0); +10 %' }, cls,
+      tbt: tbtFloor, long: { max: 123, src: 'live 98 ms (prev 0); +25 %' }, cls,
     },
     desk: { cls },
   },
   '/build/': {
-    phone: { tbt: { max: 68, src: 'prev 61 ms (live 9); +10 %' }, long: { max: 118, src: 'live 106 ms (prev 85); +10 %' }, cls },
+    phone: { tbt: { max: 77, src: 'prev 61 ms (live 9); +25 %' }, long: { max: 133, src: 'live 106 ms (prev 85); +25 %' }, cls },
     desk: { cls },
   },
   '/teach/': { phone: { tbt: tbtFloor, long: longFloor, cls }, desk: { cls } },
-  '/blog/': { phone: { tbt: tbtFloor, long: longFloor, cls }, desk: { cls } },
+  '/blog/': { phone: { tbt: tbtFloor, long: { max: 112, src: 'live 89 ms (prev 52); +25 %' }, cls }, desk: { cls } },
   '/blog/lfia/': {
-    phone: { tbt: { max: 63, src: 'prev 57 ms (live 0); +10 %' }, long: { max: 235, src: 'live 213 ms (prev 107); +10 %' }, cls },
+    phone: { tbt: { max: 72, src: 'prev 57 ms (live 0); +25 %' }, long: { max: 267, src: 'live 213 ms (prev 107); +25 %' }, cls },
     desk: { cls },
   },
   '/see/focus/': { phone: { tbt: tbtFloor, long: longFloor, cls }, desk: { cls } },
