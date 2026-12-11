@@ -70,7 +70,7 @@ import path from 'node:path';
  * "prev" = a local `astro preview` of the same code):
  *   - Timing rows (FCP, LCP, TBT, longest task): the worse of the live and prev medians plus 25 %,
  *     rounded up. Medians of whole runs swing about +-20 % on one PC in a day, so a tighter limit
- *     fails by chance. Floors: TBT 50 ms, longest task 110 ms, so a page that measures 0 is not
+ *     fails by chance. Floors: TBT 50 ms, longest task 200 ms (see longFloor), so a page that measures 0 is not
  *     held to 0.
  *   - Byte rows (imgload, imgkb): plus 10 %, rounded up; bytes do not move with machine load.
  *   - Where a plan target is missed today, the row also carries it as `goal` (a note, not a fail).
@@ -79,7 +79,10 @@ import path from 'node:path';
 const PLAN = 'docs/plans/2026-12-08-speed-and-pixel-detail.md';
 const cls = { max: 0.1, src: 'CLS rule for every page' };
 const tbtFloor = { max: 50, src: 'floor: both medians 0 to 3 ms' };
-const longFloor = { max: 110, src: 'floor: medians under 90 ms' };
+/* A single task under 200 ms keeps a tap's response in the "good" band (INP 200 ms). On pages with no plan
+ * target the longest task comes and goes (0 on one load, 100-160 ms on the next, live and local differ), so
+ * a limit from its median fails by chance; 200 ms is the floor for those rows (2026-12-11, coordinator). */
+const longFloor = { max: 200, src: 'floor: one task under 200 ms (INP good); medians 0 to 160 ms move by chance' };
 const LIMITS = {
   '/': {
     phone: {
@@ -103,16 +106,16 @@ const LIMITS = {
       lcp: { max: 2835, goal: 1500, src: `live 2268 ms (prev 1988); +25 %; goal: ${PLAN} A3` },
       imgload: { max: 491, goal: 400, src: `446 KB on live and prev in every run; +10 %; goal: ${PLAN} A3 (pictures before the load event)` },
       imgkb: { max: 822, src: '746 KB on both; +10 %; guard on the whole load and settle' },
-      tbt: tbtFloor, long: { max: 123, src: 'live 98 ms (prev 0); +25 %' }, cls,
+      tbt: tbtFloor, long: longFloor, cls,
     },
     desk: { cls },
   },
   '/build/': {
-    phone: { tbt: { max: 77, src: 'prev 61 ms (live 9); +25 %' }, long: { max: 133, src: 'live 106 ms (prev 85); +25 %' }, cls },
+    phone: { tbt: { max: 77, src: 'prev 61 ms (live 9); +25 %' }, long: longFloor, cls },
     desk: { cls },
   },
   '/teach/': { phone: { tbt: tbtFloor, long: longFloor, cls }, desk: { cls } },
-  '/blog/': { phone: { tbt: tbtFloor, long: { max: 112, src: 'live 89 ms (prev 52); +25 %' }, cls }, desk: { cls } },
+  '/blog/': { phone: { tbt: tbtFloor, long: longFloor, cls }, desk: { cls } },
   '/blog/lfia/': {
     phone: { tbt: { max: 72, src: 'prev 57 ms (live 0); +25 %' }, long: { max: 267, src: 'live 213 ms (prev 107); +25 %' }, cls },
     desk: { cls },
