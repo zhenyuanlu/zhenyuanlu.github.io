@@ -103,7 +103,7 @@ const LIMITS = {
   },
   '/see/': {
     phone: {
-      lcp: { max: 2835, goal: 1500, src: `live 2268 ms (prev 1988); +25 %; goal: ${PLAN} A3` },
+      lcp: { max: 1500, src: `${PLAN} A3's goal, met by A10 (2026-12-11, prev 1300-1368 ms; live then 1696-1756) and now the limit` },
       imgload: { max: 491, goal: 400, src: `446 KB on live and prev in every run; +10 %; goal: ${PLAN} A3 (pictures before the load event)` },
       imgkb: { max: 822, src: '746 KB on both; +10 %; guard on the whole load and settle' },
       tbt: tbtFloor, long: longFloor, cls,
