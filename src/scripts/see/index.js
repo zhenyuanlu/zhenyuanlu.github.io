@@ -167,17 +167,18 @@ function setup() {
     }, { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
     shown().forEach((P) => { if (!P.on) io.observe(P.el); });
   }
-  /* ---------- the first screen first (the speed plan's A3, 2026-12-09) ----------
+  /* ---------- the first screen first (the speed plan's A3, 2026-12-09; A10, 2026-12-11) ----------
      Chrome fetches a lazy picture once it is within 1250px of the window, 2500px on a slow network: on a phone that
      was the whole wall, 745 KB of photographs on slow 4G sharing the line with the first screen's. So in a phone's
      wall (under 1000px) the lazy ones (s-lz: all but the first row, pages/see.astro FIRST_ROW) are out of it until
-     it is hung (see.css), and,
-     hung, a lazy photograph outside the window gives its files over to data attributes before the browser looks
-     again. It takes them back as it comes into the window, and, once the page has loaded (the first screen's
-     photographs all in), as it comes within a screen of it. Without script, and where this script comes after
-     see.css has shown the wall (late), every picture is the page's own, lazy as written */
+     it is hung (see.css), and, hung, every lazy photograph gives its files over to data attributes before the browser
+     looks again. The first row's two (the newest, the page's largest and so its LCP, two places of one size) have the
+     line to themselves; once the first of them is in, the rest of the window takes its files back; once those are in
+     too and the page has loaded, a photograph takes them back as it comes within a screen of the window (as it comes
+     into it, before that). On slow 4G that brings the two in about 0.6 s sooner (A10). Without script, and where this
+     script comes after see.css has shown the wall (late), every picture is the page's own, lazy as written */
   const HELD = [['srcset', 'data-zl-srcset'], ['src', 'data-zl-src']];
-  let near = null;
+  let near = null, counted = null;
   function move(P, from, to) {
     [P.el.querySelector('source'), P.img].forEach((el) => { if (el) HELD.forEach((h) => { if (el.hasAttribute(h[from])) { el.setAttribute(h[to], el.getAttribute(h[from])); el.removeAttribute(h[from]); } }); });
   }
@@ -185,28 +186,50 @@ function setup() {
     if (!P.held) return;
     P.held = false;
     if (near) near.unobserve(P.el);
+    if (counted) counted(P);
     move(P, 1, 0);
   }
-  function watchNear(margin) {
+  /* (after: called once the observer has looked at every photograph it was given, and after each look since) */
+  function watchNear(margin, after) {
     if (near) near.disconnect();
-    near = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) wake(all[+e.target.getAttribute('data-n')]); }), { rootMargin: margin });
+    near = new IntersectionObserver((es) => { es.forEach((e) => { if (e.isIntersecting) wake(all[+e.target.getAttribute('data-n')]); }); if (after) after(); }, { rootMargin: margin });
     all.forEach((P) => { if (P.held) near.observe(P.el); });
   }
+  /* (fn once an image's file is in, or has failed) */
+  function settled(img, fn) { img.addEventListener('load', fn, { once: true }); img.addEventListener('error', fn, { once: true }); }
   function wait() {
     if (!('IntersectionObserver' in window)) return;
     const H = window.innerHeight;
+    const inView = (P) => { const r = P.el.getBoundingClientRect(); return r.top < H && r.bottom > 0; };
+    const lead = all.filter((P) => P.img.loading !== 'lazy' && P.el.parentNode !== off && inView(P)).map((P) => P.img);
     all.forEach((P) => {
       if (P.img.loading !== 'lazy' || P.el.parentNode === off) return;
-      const r = P.el.getBoundingClientRect();
-      if (r.top < H && r.bottom > 0) return;
       P.held = true;
       move(P, 0, 1);
     });
     if (!all.some((P) => P.held)) return;
     window.addEventListener('beforeprint', () => all.forEach(wake), { once: true });   /* (a print has every photograph, as Chrome loads a lazy one for it) */
-    watchNear('0px');
-    const ahead = () => { if (all.some((P) => P.held)) watchNear('100% 0px'); };
-    if (document.readyState === 'complete') ahead(); else window.addEventListener('load', ahead, { once: true });
+    let started = false, swept = false, pending = 0, loaded = document.readyState === 'complete', far = false;
+    /* the next screen: once the window's photographs are all in and the page has loaded */
+    function ahead() {
+      if (far || !swept || pending || !loaded) return;
+      far = true; counted = null;
+      if (all.some((P) => P.held)) watchNear('100% 0px');
+    }
+    /* the rest of the window: each photograph woken before the next screen is counted until its file is in. Those in
+       the window now are woken here and at once, as plain (eager) pictures: one that has begun holds the page's load,
+       as the first screen's did before, so what waits for load (the next screen; the visitor stats' 165 KB, scripts/
+       ga.js) still waits for the whole first screen. (Woken a frame later, by the observer, a phone whose two came in
+       together had its load first, and gtag.js on the line with the rest) */
+    function rest() {
+      if (started) return;
+      started = true;
+      counted = (P) => { pending++; settled(P.img, () => { pending--; ahead(); }); };
+      all.forEach((P) => { if (P.held && P.el.parentNode !== off && inView(P)) { P.img.loading = 'eager'; wake(P); } });
+      watchNear('0px', () => { swept = true; ahead(); });
+    }
+    if (!lead.length || lead.some((img) => img.complete)) rest(); else lead.forEach((img) => settled(img, rest));
+    if (!loaded) window.addEventListener('load', () => { loaded = true; ahead(); }, { once: true });
   }
   /* arriving at a photograph (/see/#<name>, its page's close): hung, it comes into view below the sticky header, at
      once, with the focus */
