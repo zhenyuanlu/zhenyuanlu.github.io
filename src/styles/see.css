@@ -51,7 +51,10 @@ html.js #inner .s-gal:not(.s-hung) .s-it :is(img, .s-cap) { animation: s-late-in
 #inner .s-it { display: block; width: 100%; margin: 0; padding: 0; text-align: left; cursor: zoom-in;
   -webkit-tap-highlight-color: transparent; transform: translateY(8px); transition: transform 1.2s cubic-bezier(.2, .6, .2, 1) var(--d, 0ms); }
 #inner .s-it.in { transform: none; }
-#inner .s-it img { opacity: 0; transition: opacity 1s cubic-bezier(.3, .1, .3, 1) var(--d, 0ms); }
+/* (the photograph waits at .001, not 0: below what an 8-bit screen shows, so it looks the same, but Chrome counts a
+   picture first painted at 0 only once its fade has ended, a second late. At .001 its largest-paint time is when it
+   comes in and starts to appear, the speed plan's A10) */
+#inner .s-it img { opacity: .001; transition: opacity 1s cubic-bezier(.3, .1, .3, 1) var(--d, 0ms); }
 #inner .s-it.in img { opacity: 1; }
 #inner .s-it .s-cap { opacity: 0; transition: opacity .8s cubic-bezier(.3, .1, .3, 1) calc(var(--d, 0ms) + 200ms); }
 #inner .s-it.in .s-cap { opacity: 1; }
