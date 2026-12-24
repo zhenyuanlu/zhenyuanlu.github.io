@@ -160,8 +160,9 @@ export function sky(host, { px, cell, before = null, css = '' }) {
   return S;
 }
 
-/** again and again while the page is looked at: first ms in, then every ms after; nothing under reduced motion */
+/** again and again while the page is looked at: first ms in, or as soon as it is seen (a tab opened behind another, a
+    page the browser has fetched ahead), then every ms after; nothing under reduced motion */
 export function nowAndThen(first, every, show) {
-  const go = () => { if (!document.hidden && !still()) show(); };
-  setTimeout(() => { go(); setInterval(go, every); }, first);
+  const go = () => { if (!document.hidden && !still()) show(); }, start = () => { go(); setInterval(go, every); };
+  setTimeout(() => { if (document.hidden) document.addEventListener('visibilitychange', start, { once: true }); else start(); }, first);
 }

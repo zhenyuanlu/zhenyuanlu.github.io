@@ -266,8 +266,8 @@ export function hat(id, sg, cv) {
 export const PAPER = [{}, { h: '#8fcf8a', r: '#3f8a4f', d: '#275c39' }, { h: '#9dbde8', r: '#44709f', d: '#2c4a72' }];
 export const gift = (sg, k) => sprite('gift', sg, PAPER[k % 3], `p${k % 3}`);
 
-/** the sleigh's drawing (noel.js team): its size, and where in it the sleigh begins */
-export const TEAM = { w: 111, h: 28, back: 18 };
+/** the sleigh's drawing (noel.js team): its size, where in it the sleigh begins, and where he sits */
+export const TEAM = { w: 111, h: 28, back: 18, seat: 33 };
 
 /** the full moon, r cells across its half, with its ring of light */
 export function moon(r) {
