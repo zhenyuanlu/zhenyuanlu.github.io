@@ -228,28 +228,32 @@ export function dressHome(flow, home, { id, year }) {
     }, { over: true, fast: true, end: () => { if (home.free()) home.him(home.him(), 'idle'); } });
   }
   /* the sleigh: over the name, then down through the open sky under the light and out at the right; where that way is
-     not clear (a phone), along the top, and up and away before it comes to the light */
+     not clear (a phone), along the top, and up and away before it comes to the light. It comes in fast and slows to its
+     pace by his name, and the traveller goes from the road just as Santa comes into the window */
   let later = 0;
   function sleigh() {
     clearTimeout(later);
     if (!G || away) return;
     if (!home.free() || (busy && !busy.off)) { later = setTimeout(() => { if (!document.hidden && !still()) sleigh(); }, 1500); return; }   /* (he is at a city with the visitor, or at the fir: it waits for him) */
     const F = G.fader, name = Math.min(...G.words.filter((w) => w.x0 < G.W * .4).map((w) => w.y0)), w = TEAM.w, L = G.line[0].y, clearX = F.x0 - w - 4, yf = F.y1 + 1;
-    const heroX = Math.max(...G.words.filter((q) => q.y0 < yf + TEAM.h && q.x1 < F.x0).map((q) => q.x1)), top = Math.round(clamp(name - TEAM.h - 4, G.phone ? -5 : -2, 20));
+    /* (in a tall window no word stands as high as the light: 0, for no number at all is no place to draw at) */
+    const heroX = Math.max(0, ...G.words.filter((q) => q.y0 < yf + TEAM.h && q.x1 < F.x0).map((q) => q.x1)), top = Math.round(clamp(name - TEAM.h - 4, G.phone ? -5 : -2, 20));
     const under = !G.phone && yf + TEAM.h < L - 2 && heroX < clearX - 20 && name > 18;
     const x0 = -w, x1 = under ? G.W + 6 : F.x0 - 14, wave = (f) => Math.sin(f * 11) * 1.6, sm = (v) => { const q = clamp(v, 0, 1); return q * q * (3 - 2 * q); };
-    const at = (f) => { const x = x0 + (x1 - x0) * f; return [x, under ? top + (yf - top) * sm((x - heroX + 10) / (clearX - heroX + 10)) + 26 * sm((x - clearX) / (G.W - clearX)) + wave(f) : top + wave(f) - (TEAM.h + top + 6) * sm((x + w + 26 - F.x0) / 40) ** 2]; };
+    /* gone(s): the cells behind it after s seconds, the first fast ones at four times its pace v, slowing; when(d): the
+       seconds to d cells */
+    const v = G.phone ? 40 : 50, far = x1 - x0, fast = Math.min(far * .6, Math.max(w, Math.min(...G.words.map((q) => q.x0)) - 12 - TEAM.seat - x0)), T = fast / (2.5 * v), brake = 3 * v / T;
+    const gone = (s) => (s < T ? 4 * v * s - brake * s * s / 2 : fast + v * (s - T)), when = (d) => (d < fast ? (4 * v - Math.sqrt(16 * v * v - 2 * brake * d)) / brake : T + (d - fast) / v), total = when(far), seen = when(w - TEAM.seat - 5);
+    const at = (f) => { const x = x0 + gone(f * total); return [x, under ? top + (yf - top) * sm((x - heroX + 10) / (clearX - heroX + 10)) + 26 * sm((x - clearX) / (G.W - clearX)) + wave(f) : top + wave(f) - (TEAM.h + top + 6) * sm((x + w + 26 - F.x0) / 40) ** 2]; };
     /* one gift, or two, each let go anywhere on the way and down in one of the gaps between the cities */
     const free = G.gaps.filter((g) => g.w > 11 && !gifts.some((q) => Math.abs(q.at - g.x) < g.w / 2)).sort(() => Math.random() - .5).slice(0, Math.random() < .35 ? 2 : 1);
-    let aloft = true;
-    S.fly(sg, at, (x1 - x0) / (G.phone ? 40 : 50) * 1000, free.map((g) => {
+    S.fly(sg, at, total * 1000, [{ f: Math.max(0, seen - .26) / total, go: () => home.greet() }, { f: seen / total, go: () => { if (G) vanish(true); } }, ...free.map((g) => {
       const x = Math.round(g.x + (Math.random() - .5) * Math.max(0, g.w - 13)), from = clamp(x - 20 - Math.random() * 70, 4, x1 - w);
-      return { f: clamp((from - TEAM.back - x0) / (x1 - x0), .12, under ? .9 : .7), to: [x, G.roadY - 1], open: (n, el) => openGift(n, el, true), land: (k) => {
+      return { f: when(clamp(from - TEAM.back - x0, .12 * far, (under ? .9 : .7) * far)) / total, to: [x, G.roadY - 1], open: (n, el) => openGift(n, el, true), land: (k) => {
         const f = flow.getBoundingClientRect(), o = cv.getBoundingClientRect(), q = present(flow, { left: o.left - f.left + (x - 4) * G.u, top: o.top - f.top + (G.roadY - 10) * G.u, u: G.u, k, sg, open: (el, all) => openGift(k, el, all), gone: () => { gifts = gifts.filter((p) => p !== q); } });
         q.at = x; gifts.push(q); watch();
       } };
-    }), () => { aloft = false; vanish(false); setTimeout(unwrap, 6000); });
-    home.greet(); setTimeout(() => { if (G && aloft) vanish(true); }, 260);
+    })], () => { vanish(false); setTimeout(unwrap, 6000); });
   }
   function openGift(k, el, all) { const r = ((el.firstElementChild) || el).getBoundingClientRect(); surprise(r.left + r.width / 2, r.bottom, G.u, k, sg, all); }
   /* the traveller picks up what he comes to: measured only while a gift lies on the road and he
@@ -585,7 +589,7 @@ export function dressHome(flow, home, { id, year }) {
     S.clear();
     if (foot) { foot.away(); foot = null; }
     if (sg === 'night') S.stars();
-    if (id === 'christmas') { S.snow(sg); tree(); snowman(); }
+    if (id === 'christmas') { strip('noel.team', sg).catch(() => {}); S.snow(sg); tree(); snowman(); }   /* (the sleigh painted first: it is the first to come) */
     if (id === 'newyear') rockets();
     if (id === 'spring') { lanterns(); loose(); lion(); hangPackets(); const had = show && show.stop(); show = G.spot ? crackerShow(flow, cv, G, sg, S, year, () => { glad = performance.now() + 6500; }) : null; if (had && show) show.el.focus({ preventScroll: true }); }
     paint();
@@ -600,7 +604,7 @@ export function dressHome(flow, home, { id, year }) {
     opened = performance.now(); measure(); paint();
     setTimeout(() => {
       set();
-      if (id === 'christmas') nowAndThen(1200, 60000, sleigh);
+      if (id === 'christmas') nowAndThen(300, 60000, sleigh);
       if (id === 'newyear') { again(300); midnight(); }
       if (id === 'spring') { const bloom = setInterval(() => { paint(); if (performance.now() - opened > 5200) clearInterval(bloom); }, 160); }
     }, 30);
