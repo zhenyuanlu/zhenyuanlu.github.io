@@ -17,7 +17,8 @@
 //   input.js     the pointer or the keyboard
 //   colour.js, util.js   the pure helpers they share
 //
-// mountHome(root, data, opts) -> { destroy(), layout(), shown() }
+// mountHome(root, data, opts) -> { destroy(), layout(), shown(), wear(), tops(), hand(), him(), free(), greet(),
+//                                    within() }
 //   root    the home printed by renderHomeParts (its main.flow, or an element holding it)
 //   data    the home's data in the draft's shapes (model.js says them; renderHomeParts takes the same): mountHome reads
 //           the races and today; everything else is in the page already (the name's label and spoken line too)
@@ -32,6 +33,14 @@
 //   destroy  every listener, timer and frame of the mount gone; the home as the server printed it again
 //   layout   lay the home out again (the window or its type changed without an event the home hears)
 //   shown    the home shown again after being out of sight: laid out, the keyboard's door focused again
+//   wear     the traveller's hat for a holiday (scripts/holiday/home.js, WEAR): { rows(rows), pal }
+//   tops     the cities' line drawings, a string a row ('.': nothing there): what can be stood on
+//   hand     the city in the visitor's hand (0 the first; -1: none)
+//   him      where he stands, in the flow's px; him(x, f): he is put there, in his frame f, facing the way he moved
+//   free     nothing is asked of him: no city in hand, no walk or hop under way. corner: his own place, in the flow's px
+//   greet    he hops once where he stands, if he has nothing else to do
+//   within   he is inside something a holiday has drawn (the lion, the sleigh): not seen on the road, and no city's
+//            thing is done; within(false): he is back
 // Nothing is left behind by destroy(): no listener on the document or the window, no timer, no frame asked for. The
 // frame's own (html[data-grid], --dwx: scripts/site.js sets them on every page) stay as they are.
 import { reduced as hubReduced, phone as hubPhone } from '../hub.js';
@@ -190,6 +199,14 @@ export function mountHome(root, data, opts) {
   return {
     destroy: function () { if (!gone) undo(); },
     layout: function () { if (!gone) hm.layout(); },
-    shown: function () { if (!gone) { hm.layout(); hm.doorsBack(); } }
+    shown: function () { if (!gone) { hm.layout(); hm.doorsBack(); } },
+    wear: function (w) { if (!gone) { hm.wear = w; hm.drawW(); hm.placeW(); } },
+    tops: function () { return hm.cities.map(function (st) { return DATA.icons[st.id].bw; }); },
+    hand: function () { return gone ? -1 : hm.cities.findIndex(function (st) { return st.mode === 'held'; }); },
+    corner: function () { return hm.corner(); },
+    free: function () { var w = hm.walker; return !gone && !w.walking && !w.hr && !hm.cities.some(function (st) { return st.mode === 'held'; }); },
+    him: function (x, f) { var w = hm.walker; if (!gone && f) { if (w.act) hm.stopAct(true); w.at = -1; if (x !== w.x && x < w.x !== w.flip) { w.flip = !w.flip; w.f = ''; } w.x = x; hm.frame(f); hm.placeW(); } return w.x; },
+    greet: function () { var w = hm.walker; if (!gone && w.f === 'idle' && !w.hr && !w.walking && !w.act) hm.hop(); },
+    within: function (on) { if (!gone) { hm.within = on; hm.stopAct(); hm.walkEl.style.visibility = on ? 'hidden' : ''; } }
   };
 }

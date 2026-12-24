@@ -8,6 +8,7 @@ import { mountWords, snap } from './lettering/index.js';
 import { footerNext } from './race/next.js';
 import { todayOf } from './today.js';
 import { arrowSvg } from '../lib/arrows.mjs';
+import { onHoliday } from './holiday/when.js';
 
 const root = document.documentElement;
 /* the frame on the device grid (the draft's frameGrid): each part of the frame takes the left margin auto would
@@ -31,6 +32,10 @@ lineUp();
 addEventListener('scroll', lineUp, { passive: true });
 
 mountWords();
+
+/* the page dressed for a holiday, about a week either side of it (holiday/when.js; the home dresses itself:
+   home/page.js; a page without the header, a photograph alone, stays as it is) */
+if (hd) onHoliday(todayOf(location.search), (h) => import('./holiday/inner.js').then((m) => m.dressInner(h)));
 
 /* the footer's next race (the draft's footer(), inner.js): by the visitor's day (?today=YYYY-MM-DD where the address
    names one, as the race page reads it), from the races the footer carries (#zl-next, components/Footer.astro), after

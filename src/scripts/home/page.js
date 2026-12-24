@@ -11,6 +11,7 @@ import { zoom } from '../wide.js';   /* (the big-screen mode's engine, null wher
 import { mountHome } from './index.js';
 import { todayOf } from '../today.js';
 import { followOldAnchor } from './old-anchors.js';
+import { onHoliday } from '../holiday/when.js';
 
 const flow = document.querySelector('main.flow');
 let races = null;
@@ -19,5 +20,9 @@ try { races = JSON.parse(document.getElementById('home-races').textContent); } c
    a reader without script: the cities' plain icons, the marks' names, the footer line, none left blank for a drawing
    that never came; watch.js does the same where this file never ran) */
 if (flow && !followOldAnchor()) {
-  try { mountHome(flow, { races }, { today: todayOf(location.search), zoom }); } catch (e) { document.documentElement.classList.remove('js'); console.error('home: the engine could not start; the home stays as printed', e); }
+  try {
+    const home = mountHome(flow, { races }, { today: todayOf(location.search), zoom });
+    /* (dressed for Christmas, New Year or the Spring Festival, about a week either side: scripts/holiday/when.js) */
+    onHoliday(todayOf(location.search), (h) => import('../holiday/home.js').then((m) => m.dressHome(flow, home, h)));
+  } catch (e) { document.documentElement.classList.remove('js'); console.error('home: the engine could not start; the home stays as printed', e); }
 }

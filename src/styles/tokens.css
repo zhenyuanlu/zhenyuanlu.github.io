@@ -76,4 +76,8 @@ canvas { display: block; }
 .zl-ar { display: inline-block; width: .8em; height: .6em; vertical-align: 0; overflow: visible; flex: none; }
 .zl-ar.zl-u { width: .6em; height: .8em; vertical-align: -.06em; }
 @media (forced-colors: active) { .zl-ar { forced-color-adjust: auto; } }
+/* a holiday's drawings (scripts/holiday/) are for the screen, in its own colours */
+@media print, (forced-colors: active) { .hol { display: none !important; } .walk { visibility: visible !important; } }   /* (the walker, who may be inside a holiday's drawing) */
+@media screen { html.hol-on .ih:not(.lined) { background: none; box-shadow: none; } }   /* (snow passes behind his name, not behind a block of paper round it) */
+button.hol-b:focus-visible { outline: 2px solid var(--ink) !important; outline-offset: -2px; }
 @media (max-width: 999px) { :root { --m: 16px; } }

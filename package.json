@@ -40,11 +40,14 @@
   },
   "devDependencies": {
     "@astrojs/check": "0.9.10",
-    "hast-util-from-html": "2.0.3",
+    "hast-util-from-html": "2.1.0",
     "html-validate": "11.16.2",
     "typescript": "6.0.3"
   },
   "overrides": {
-    "katex": "$katex"
+    "css-what": "8.1.0",
+    "domutils": "4.1.2",
+    "katex": "$katex",
+    "vite": "8.3.8"
   }
 }

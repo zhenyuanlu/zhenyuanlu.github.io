@@ -277,6 +277,7 @@ export function installFit(hm) {
     hm.doorsSnap(dpr);
     /* (the fader's line and stops on the device grid: scripts/fader.js, on its own resize) */
     footer();
+    flow.dispatchEvent(new CustomEvent('zl:laid'));   /* (the home has its places: what a holiday hangs on it follows, scripts/holiday/home.js) */
   }
   /* v1k: the footer line, shown only with room under the road's captions (the draft's v1kAfter. doors h, e2: no line
      under Boston any more; what is next is race's own grey line, set in seat()) */
