@@ -57,6 +57,9 @@ const MODE = Object.fromEntries(ON.map((s) => { const c = SCREENS[s]; return [s,
 // new kind, kept as it was. A picture's budget never asks for a picture to be made worse than its source: every
 // picture is made at the lightest setting like its source (lib/picture-encode.mjs), and where a page grows for a
 // picture's own detail, its row is raised, never the picture made worse)
+// (js, raised 2026-12-23 by 1.5 KB for blog, post, huh, photo, build, teach and 404: the holidays, which dress every
+// page's header (src/scripts/holiday/), cost each page 1.2 KB all the year: the day's check, half a KB, and Vite's own
+// loader for a script asked for later. What they draw is asked for on their days alone, after the page, and is not counted)
 const COLS = ['html', 'css', 'js', 'fonts', ...['img', 'total', 'req'].flatMap((k) => ON.map((s) => `${k} ${s}`))];
 const BUDGET = [
   //  kind      addresses                         html    css     js  fonts  img: phone    desk    wide     big  total: phone    desk    wide     big  req: phone  desk  wide   big
@@ -66,22 +69,22 @@ const BUDGET = [
   ['home',      /^\/$/,                          [ 8.0,  10.0,  49.0,  19.5,      286.5,  286.5,  286.5,  286.5,        373.5,  373.5,  373.5,  373.5,         28,   28,   28,   28]],
   ['race',      /^\/race\/$/,                    [10.0,   9.5,  98.5,  25.5,        1.0,    1.0,    1.0,    1.0,        143.0,  143.0,  143.0,  143.0,         17,   17,   17,   17]],
   ['season',    /^\/race\/\d{4}\/$/,             [ 9.0,   9.5,  98.5,  25.5,        1.0,    1.0,    1.0,    1.0,        142.0,  142.0,  142.0,  142.0,         17,   17,   17,   17]],
-  ['blog',      /^\/blog\/$/,                    [ 9.0,   8.5,  21.5,  25.5,       93.0,   93.0,   93.0,   93.0,        156.0,  156.0,  156.0,  156.0,         22,   22,   22,   22]],
-  ['post',      /^\/blog\/[^/]+\/$/,             [29.0,  18.5,  20.0,  25.5,      488.5,  538.5,  551.5,  326.5,        580.5,  630.5,  643.5,  418.5,         30,   31,   31,   31]],
+  ['blog',      /^\/blog\/$/,                    [ 9.0,   8.5,  23.0,  25.5,       93.0,   93.0,   93.0,   93.0,        156.0,  156.0,  156.0,  156.0,         22,   22,   22,   22]],
+  ['post',      /^\/blog\/[^/]+\/$/,             [29.0,  18.5,  21.5,  25.5,      488.5,  538.5,  551.5,  326.5,        580.5,  630.5,  643.5,  418.5,         30,   31,   31,   31]],
   /* (see, js raised 2026-12-09 for the speed plan's A3: 20.3 to 20.7 KB for holding the wall's lazy photographs
      back on a phone until the first screen's are in, which saves 300 KB of them in that first screen) */
   ['see',       /^\/see\/$/,                     [10.5,   8.0,  22.5,  25.5,      818.5,  817.0,  827.5,  769.5,        882.5,  881.0,  891.5,  833.5,         30,   30,   30,   30]],
   /* (Huh: a row of its own since its photograph held the old pictures' largest; made at the bar as every other now,
      its row is its own numbers, as each kind's is) */
-  ['huh',       /^\/see\/huh\/$/,                [ 6.0,   8.0,  17.0,  13.0,      114.5,  114.5,  114.5,  114.5,        157.5,  157.5,  157.5,  157.5,         18,   18,   18,   18]],
-  ['photo',     /^\/see\/[^/]+\/$/,              [ 6.0,   8.0,  17.0,  13.0,      177.5,  177.5,  177.5,  177.5,        220.5,  220.5,  220.5,  220.5,         18,   18,   18,   18]],
+  ['huh',       /^\/see\/huh\/$/,                [ 6.0,   8.0,  18.5,  13.0,      114.5,  114.5,  114.5,  114.5,        157.5,  157.5,  157.5,  157.5,         18,   18,   18,   18]],
+  ['photo',     /^\/see\/[^/]+\/$/,              [ 6.0,   8.0,  18.5,  13.0,      177.5,  177.5,  177.5,  177.5,        220.5,  220.5,  220.5,  220.5,         18,   18,   18,   18]],
   /* (build, raised 2026-10-19 for the owner's pick A, its cards three to a row at 304px: the INFORMS talk's card now
      takes its post's own cover (2816 x 744) for the 1200 x 317 copy, which a 207px frame on a screen at 1.75x or
      more showed on a plate: its file 23.7 KB to 53.2, every other picture as it was; the row is the new build's
      200.2 / 214.9 and 259.3 / 273.9 KB and about a tenth more) */
-  ['build',     /^\/build\/$/,                   [11.5,  10.0,  20.5,  25.5,      220.5,  220.5,  236.5,  236.5,        285.5,  285.5,  301.5,  301.5,         30,   30,   30,   30]],
-  ['teach',     /^\/teach\/$/,                   [ 9.5,   7.5,  19.5,  25.5,        1.0,    1.0,    1.0,    1.0,         61.5,   61.5,   61.5,   61.5,         18,   18,   18,   18]],
-  ['404',       /^\/404\.html$/,                 [ 6.5,   6.5,  17.0,  13.0,        1.0,    1.0,    1.0,    1.0,         42.5,   42.5,   42.5,   42.5,         15,   15,   15,   15]],
+  ['build',     /^\/build\/$/,                   [11.5,  10.0,  22.0,  25.5,      220.5,  220.5,  236.5,  236.5,        285.5,  285.5,  301.5,  301.5,         30,   30,   30,   30]],
+  ['teach',     /^\/teach\/$/,                   [ 9.5,   7.5,  21.0,  25.5,        1.0,    1.0,    1.0,    1.0,         61.5,   61.5,   61.5,   61.5,         18,   18,   18,   18]],
+  ['404',       /^\/404\.html$/,                 [ 6.5,   6.5,  18.5,  13.0,        1.0,    1.0,    1.0,    1.0,         42.5,   42.5,   42.5,   42.5,         15,   15,   15,   15]],
   ['other',     /./,                             [ 3.0,   7.0,  19.0,  25.5,        1.0,    1.0,    1.0,    1.0,         55.0,   55.0,   55.0,   55.0,         12,   12,   12,   12]],
 ];
 

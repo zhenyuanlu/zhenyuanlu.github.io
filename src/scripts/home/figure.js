@@ -109,6 +109,8 @@ export function installFigure(hm) {
         else { var o = act.X.L; L.push(o.A ? actLayer(o.A, o.f, o.mirror, o.dx, o.dy, o.sg) : o); }
       }
     } else L.push({ rows: SPRITE[walker.f] || SPRITE.idle, w: 9, h: 13, ax: 4, flip: walker.flip, pal: null, sx: 0, sy: 0 });
+    /* (a holiday's hat over his own, in every drawing of him: scripts/holiday/home.js, WEAR; none on any other day) */
+    if (hm.wear) L.forEach(function (l) { var d = hm.wear.rows(l.rows); l.h += d.length - l.rows.length; l.rows = d; });
     var x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
     L.forEach(function (l) {
       l.a = l.flip ? l.w - 1 - l.ax : l.ax;
@@ -130,7 +132,8 @@ export function installFigure(hm) {
         var X = l.sx - l.a + i, Y = l.sy - l.h + 1 + j;
         if (two && (hrank(X, Y) < x) !== (n === 0)) continue;   /* the new drawing where its rank has come, the old elsewhere */
         var col;
-        if (!NT) col = c === 'k' || (c === 'e' && !walker.blink) ? K : c === 's' ? SCARF : l.pal && l.pal[c];
+        if (hm.wear && hm.wear.pal[c]) col = hm.wear.pal[c];
+        else if (!NT) col = c === 'k' || (c === 'e' && !walker.blink) ? K : c === 's' ? SCARF : l.pal && l.pal[c];
         else if (c === '.') col = NW.face;
         else if (c === 'k') col = open(si - 1, j) || open(si + 1, j) || open(si, j - 1) || open(si, j + 1) ? NW.rim : NW.k;
         else if (c === 'e') col = walker.blink ? NW.face : NW.e;
@@ -146,7 +149,7 @@ export function installFigure(hm) {
   function startAct(i, X) {
     var A = actOf(hm.cities[i].id, hm.stage);
     stopAct(true);
-    if (!A) return;
+    if (!A || hm.within) return;   /* (inside a holiday's lion or sleigh he does no city's thing: index.js, within) */
     settle();
     if (A.hold && hm.cities[i].mode !== 'held') return;   /* a thing he stays at only while the city is in hand */
     var act = walker.act = { A: A, i: i, sg: hm.stage, mirror: walker.side === 'r', f: A.still, dx: 0, dy: 0, t0: performance.now(), raf: 0, tm: 0, drawn: false, ic: '', icKey: '', X: reduced() ? null : X || null };
