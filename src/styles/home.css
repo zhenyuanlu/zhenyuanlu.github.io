@@ -350,7 +350,7 @@ html:not(.js) .city .c:is(:hover, :focus-visible) .bw { opacity: 0; }
 
 /* the weather: one small canvas round each city, cells hidden behind the paper disc; never in the way */
 .city .wx { position: absolute; z-index: 2; image-rendering: pixelated; pointer-events: none; }
-html:not(.js) .wx { display: none; }
+html:not(.js) .wx, .city .wx:not([style]) { display: none; }   /* (nor before it has its place: scripts/home/fit.js) */
 
 /* ---------- the traveller: 9 x 13 pixels, on the level road; behind the cities as he passes them ---------- */
 .walk { z-index: 1; pointer-events: none; }

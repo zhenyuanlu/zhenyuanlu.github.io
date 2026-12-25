@@ -1,6 +1,6 @@
 // The header of an inner page dressed for a holiday (when.js): a garland hung from the window's top edge over the way
 // home and the light (pennants at New Year, lanterns at the Spring Festival; none at Christmas, by his word: the hat
-// and Santa are enough), and the holiday's hat on the z of his name. It takes no room and no pointer; whatever would come over the words or the
+// is enough), and the holiday's hat on the z of his name. It takes no room and no pointer; whatever would come over the words or the
 // light is left off the string (a phone's lanterns are small ones, to hang over his name). What hangs sways
 // a cell, for some twenty seconds as a page opens; reduced motion holds it still. The home's garland is its own line (home.js).
 import { FLAGS, FLAGSN, cells, hat, layer, screenRatio, sprite, stageOf, still } from './art.js';

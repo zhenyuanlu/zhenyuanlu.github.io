@@ -6,11 +6,11 @@
 // stand beside it or land on its road.
 //   christmas  a wire of very small yellow lamps wound round the line (lights.js), a fir with its own on the empty
 //              ground left of the line, gifts at its foot, a snowman in the snow; snow falling, lying on the road and
-//              along the window's foot. As the page opens, and every minute, a sleigh with four reindeer crosses, the
-//              traveller in it as Santa (gone from the road till it is over), and lets a gift or two down on the road,
-//              somewhere between the cities. Back, he goes to the fir and opens one there. Pressed, or come to by
-//              him, a gift opens (surprise.js); one on the road, left alone, fades before the next. By night the moon
-//              and stars
+//              along the window's foot. As the page opens, and every minute, Santa crosses in a sleigh with
+//              four reindeer, a trail of gold dust behind it (the traveller is he: gone from the road till it is
+//              over), and lets a gift or two down on the road, somewhere between the cities. Back, he goes to the fir
+//              and opens one there. Pressed, or come to by him, a gift opens (surprise.js); one on the road, left
+//              alone, fades before the next. By night the moon and stars
 //   newyear    pennants on the line; the line is a fuse: a spark runs down it past the doors to the road's end, a
 //              rocket goes up and bursts into the new year's number, again and again; by night lamps between the
 //              pennants, and more fire. On the ground left of the line a box of rockets, to be let off: the same
@@ -47,6 +47,10 @@ export function dressHome(flow, home, { id, year }) {
   /* (the lion's own layer, before the cities and the traveller: as tall as it leaps, no taller) */
   const LEAP = 108, A = id === 'spring' ? sky(flow, { px: () => 1 / (window.devicePixelRatio || 1), cell: () => (G ? G.u : 2), css: 'z-index:4;' }) : null;
 
+  /* (not there until it is known where: put in first and moved after, they count as the page itself jumping: CLS .24 on a phone) */
+  const sheets = [cv, S.el, ...(A ? [A.el] : [])];
+  for (const e of sheets) e.style.display = 'none';
+
   /* ---------- the home as it stands, in cells of the canvas ---------- */
   function measure() {
     const f = flow.getBoundingClientRect(), b = document.body.getBoundingClientRect();
@@ -56,7 +60,7 @@ export function dressHome(flow, home, { id, year }) {
     const x0 = px(b.left), y0 = road - Math.floor((road - f.top) / u) * u;   /* (a cell's edge on the road's top) */
     const W = Math.floor((b.right - x0) / u + .01), H = Math.floor((f.bottom - y0) / u + .01);
     if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
-    for (const e of [cv, S.el, ...(A ? [A.el] : [])]) { e.style.left = x0 - f.left + 'px'; e.style.top = y0 - f.top + 'px'; e.style.right = e.style.bottom = 'auto'; e.style.width = W * u + 'px'; e.style.height = H * u + 'px'; }
+    for (const e of sheets) { e.style.display = ''; e.style.left = x0 - f.left + 'px'; e.style.top = y0 - f.top + 'px'; e.style.right = e.style.bottom = 'auto'; e.style.width = W * u + 'px'; e.style.height = H * u + 'px'; }
     if (A) { const y = Math.max(0, Math.round((road - y0) / u) - LEAP); A.oy = y; A.el.style.top = y0 - f.top + y * u + 'px'; A.el.style.height = (LEAP + 3) * u + 'px'; }
     const X = (v) => (v - x0) / u, Y = (v) => (v - y0) / u;
     /* the line that is shown, a point a cell */

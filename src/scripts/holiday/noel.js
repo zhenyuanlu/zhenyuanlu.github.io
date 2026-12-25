@@ -1,5 +1,5 @@
-// Christmas's moving drawings, as films of the pixel engine (film.js): the traveller as Santa in his sleigh behind four
-// reindeer at a gallop, the fir with its lights, a snowman, a gift swinging under its parachute, a snow crystal turning as it falls.
+// Christmas's moving drawings, as films of the pixel engine (film.js): Santa in his sleigh behind four reindeer at a
+// gallop, the gold dust it leaves, the fir with its lights, a snowman, a gift swinging under its parachute, a snow crystal turning as it falls.
 import { Rng, TAU, clamp, flare, hex, lerp, scale, sparkle } from './pixelfx/index.js';
 import { rim } from './paint.js';
 
@@ -46,12 +46,16 @@ function sleigh(p, t, night) {
   /* the sack, full: what looks out of it */
   p.rect(-8, -17.6 - (wag > 0 ? .5 : 0), 4, 4, (u, v) => (Math.abs(u - .5) < .18 ? GOLD[3] : v < .3 ? GREEN[2] : GREEN[1])); p.rect(-5, -16.4, 3, 3, (u) => (u > .3 && u < .7 ? GOLD[3] : BLUE[1]));
   p.shade(-12, -16, -1, -4, (x, y) => { const u = (x + 6.2) / 4.8, v = (y + 9.4) / 5.4, d = u * u + v * v; if (d > 1 || y < -14) return 0; if (y < -12.6) return WOOD[Math.floor(x + 40) % 3 ? 2 : 1]; return at(ramp('5f4426 86643a ac8650 cfae78'), .62 - u * .3 - v * .28 - (Math.sin(x * 1.3 + y * .5) > .6 ? .16 : 0)); });
-  /* Santa is the traveller, in the red coat and the hat, whose tail blows behind him: one hand at the reins, the other waving */
-  const sy = Math.round(.6 * wag), C = SANTA[night ? 'night' : 'day'], up = -1.1 + .5 * Math.sin(t * 4);
-  p.shade(-3, -12, 7, -3, (x, y) => { const u = (x - 2) / 4.2, v = (y + 6.4 - sy) / 5.4; if (u * u + v * v > 1) return 0; return Math.abs(x - 2) < .8 ? WOOL[3] : at(RED, .62 - u * .28 - v * .2); });
-  p.beam(4.6, -8 + sy, 9.6, -9 + flap * .3, 1.3, (u, v) => (u > .72 ? WOOL[v < .4 ? 3 : 2] : RED[v > .5 ? 2 : 3])); p.px(10.4, -9.2 + flap * .3, C.k);
-  p.beam(-.6, -8.4 + sy, -.6 + Math.cos(up) * -5.4, -8.4 + sy + Math.sin(up) * 5.4, 1.3, (u, v) => (u > .7 ? WOOL[v < .4 ? 3 : 2] : RED[v > .5 ? 2 : 3])); p.px(-.6 + Math.cos(up) * -6.4, -8.4 + sy + Math.sin(up) * 6.4, C.k);
-  HE.forEach((row, j) => [...row].forEach((ch, i) => { if (ch !== '.') p.px(-2 + i, -20 + j + sy + (j < 2 && flap > .3 ? 1 : 0), C[ch]); }));
+  /* Santa himself, side on: his coat, one arm up, waving, a rosy face, a full beard, and the hat, whose tail blows
+     out behind him */
+  const sy = Math.round(.6 * wag);
+  p.shade(-4, -14, 7, -3, (x, y) => { const u = (x - 1.6) / 4.1, v = (y + 8.2 - sy) / 5.2; if (u * u + v * v > 1 || y > -5) return 0; return at(RED, .62 - u * .28 - v * .2); });
+  SANTA.forEach((row, j) => [...row].forEach((ch, i) => { if (ch !== '.') p.px(-1 + i, -17 + j + sy, FACE[ch]); }));
+  const wave = 2.35 + .32 * Math.sin(t * 4), ax = Math.cos(wave), ay = -Math.sin(wave);
+  p.beam(-1.4, -8.6 + sy, -1.4 + ax * 4.6, -8.6 + sy + ay * 4.6, 2.1, (u, v) => RED[v > .5 ? 2 : 3]); p.circle(-1.4 + ax * 5, -8.6 + sy + ay * 5, 1.2, WOOL[3]); p.circle(-1.4 + ax * 6.6, -8.6 + sy + ay * 6.6, 1.3, (d) => GREEN[d > .5 ? 1 : 2]);
+  for (let q = 0; q <= 1; q += .07) { const b = q * q; p.circle(3 - q * 7, -19.2 - 2.6 * Math.sin(q * 2.2) + b * 2.6 + sy + flap * 1.2 * b, 2.5 * (1 - q * .7), (d, a) => RED[Math.cos(a + 2.2) * d > .35 ? 4 : q < .35 && Math.cos(a + 2.2) * d > -.4 ? 3 : 2]); }
+  const tail = -18.2 + sy + flap * 1.2; p.circle(-4.6, tail, 1.5, (d, a) => WOOL[Math.cos(a - .8) * d > .45 ? 1 : 3]);
+  p.beam(-.6, -17.4 + sy, 6.4, -17.4 + sy, 1.9, (u, v) => WOOL[u > .92 ? 2 : 3]);
   /* its body: a high curled back, a low side, a curled front; gold along the edge */
   const top = (x) => (x < -7 ? -11.5 + 1.1 * (x + 11) ** 1.0 * .55 : x < 5 ? -9.3 + 3 * Math.sin((x + 7) / 12 * Math.PI) * .75 + (x + 7) * .02 : -9 - (x - 5) * .72), foot = (x) => -2.6 - Math.max(0, x - 5) ** 1.7 * .24 - Math.max(0, -8 - x) * .9;
   p.shade(-13, -16, 12, -1, (x, y) => { if (x < -11.4 || x > 10.6) return 0; const a = top(x), b = foot(x), v = (y - a) / (b - a); if (v < 0 || v > 1) return 0; if (y - a < 1.1) return GOLD[x < 2 ? 3 : 4]; if (b - y < 1) return GOLD[1]; if (Math.abs(Math.hypot((x + 3) / 1.5, y + 4.9) - 1.7) < .42 || Math.abs(Math.hypot((x - 3.4) / 1.3, y + 4.6) - 1.2) < .4) return GOLD[2]; return at(RED, .74 - v * .5 - Math.abs(x + 2) * .012); });
@@ -64,25 +68,42 @@ function sleigh(p, t, night) {
   p.px(12, -8, GOLD[1]); p.rect(11, -7, 2, 3, hex(night ? '#ffe7a0' : '#f5cf6b')); if (night) p.glow(12, -5.6, 10, hex('#ffb94a'), .5);
 }
 
-/* his hat and his face, as he is drawn on the road (home/figure.js, home.js WEAR), the hat's tail blown back, and a
-   white beard for the part */
-const HE = ['%$#......', '$$###!...', '..x###!..', '.x####r!.', '%$$$$$$$$', '.kfffffk.', '.kfefefk.', '.%$%f%$%.', '%$$%%%$$%', '.%$$$$$%.', '..%$$$%..', '...%%%...'];
-const C0 = { '%': WOOL[1], $: WOOL[3], '#': RED[2], '!': RED[4], r: RED[3], x: RED[1] };
-const SANTA = { day: { ...C0, '%': WOOL[0], k: hex('#1d1b19'), f: hex('#fdfcf8'), e: hex('#1d1b19') }, night: { ...C0, k: hex('#3a4156'), f: hex('#d6ccbb'), e: hex('#131418') } };
+/* his face and his beard, cell by cell, from under the hat's fur down */
+const FACE = { w: WOOL[3], v: WOOL[2], u: WOOL[1], s: SKIN[1], l: SKIN[2], d: SKIN[0], c: hex('#ee8f78'), n: hex('#e2664f'), e: INK, m: hex('#a33a30') };
+const SANTA = [
+  '.wlllwwl..',
+  '.wllllel..',
+  '.wlccslnn.',
+  '.wwccwwwd.',
+  '.wwwwwwww.',
+  '.wwwwmmwv.',
+  '..wwwwwwv.',
+  '..vwwwwvu.',
+  '...vwwvu..',
+  '....vvu...'];
 
 /** the whole of it, 0, 0 its upper left (art.js TEAM: its size, and where the sleigh begins) */
 export const team = { w: 111, h: 28, ox: 0, oy: 0, n: 16, ms: 1080, draw(p, i, sg) {
   const t = i / 16, night = sg === 'night', bob = Math.round(.8 * Math.sin(t * TAU)), X = p.tx, Y = p.ty;
-  /* gold dust off the runners, that hangs and twinkles behind */
-  for (let k = 0; k < 30; k++) { const R = new Rng(k * 7 + 3), a = (t + R.next()) % 1, x = 24 - a * (12 + R.next() * 14), y = 24 + R.gauss() * (1 + a * 4) - a * R.next() * 6, tw = Math.sin((t * 3 + R.next()) * TAU); if (tw < -.3 + a * .7) continue; p.px(x, y, GOLD[a < .4 ? 4 : a < .75 ? 3 : 2]); if (k % 6 === 0 && tw > .75 && a < .8) for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) p.px(x + u, y + v, GOLD[3]); if (sg !== 'day') p.glow(x, y, 3, GOLD[3], .3 * (1 - a)); }
   const D = [0, 1, 2, 3].map((j) => ({ x: 48 + j * 15.2, y: 15 - j * .5 + (j % 2 ? .4 : 0), k: (t * 2 + [0, .3, .56, .82][j]) % 1 }));
   /* the reins, behind them: slack from one to the next */
   const rein = hex(night ? '#b3936a' : '#7d5a38'); let from = [18 + 21, 14 + bob];
   for (const q of D) { const to = [q.x + 2, q.y - .4]; for (let u = 0; u <= 1; u += .05) p.px(lerp(from[0], to[0], u), lerp(from[1], to[1], u) + 1.6 * Math.sin(Math.PI * u), rein); from = to; }
   for (const q of D) deer(p, q.x, q.y, q.k, q === D[3], night);
   p.place(X + 31, Y + 24 + bob); sleigh(p, t * TAU, night); p.place(X, Y);
-  if (sg !== 'night') rim(p.frame, WOOL[1], WOOL[0]);
+  if (sg !== 'night') rim(p.frame, WOOL[1], WOOL[0], 225);
 } };
+
+/* ---------- a grain of the gold dust the sleigh leaves behind it (sky.js strews it), once through its life: k 0 a
+   cell that blinks, 1 one that twinkles into a cross, 2 a star. Each number an arm's length, -1 dark ---------- */
+const GRAIN = [[0, 0, 0, -1, 0, 0, 0, -1, 0, 0, -1, 0], [0, 1, 1, 0, -1, 0, 1, 0, -1, 0, 0, -1], [1, 2, 3, 2, 1, 0, 1, 2, 1, 0, -1, 0]];
+export const dust = (k) => ({ w: 17, h: 17, ox: -8, oy: -8, n: 12, ms: 1200, draw(p, i, sg) {
+  const arm = GRAIN[k][i], a = i / 12, day = sg === 'day', c = GOLD[a < .35 && !day ? 4 : a < .7 ? 3 : 2];
+  if (arm < 0) return;
+  if (arm) sparkle(p, 0, 0, arm, c, GOLD[2], 0);
+  p.px(0, 0, arm ? (day ? GOLD[2] : WOOL[3]) : c);
+  if (!day) p.glow(.5, .5, 3 + arm * 1.6, GOLD[3], (sg === 'night' ? .42 : .2) * (1 - a * .7));
+} });
 
 /* ---------- the fir: whorls of boughs round a stem, the lowest first, each hung with needles, snow along its top ---------- */
 const PINE = { day: ramp('173b27 235638 34774a 549a5e 86c083'), dusk: ramp('1f3a24 33582f 4d7c3e 739f50 a9c777'), night: ramp('10281f 1a4030 285b43 3d7c59 6aa67b') };

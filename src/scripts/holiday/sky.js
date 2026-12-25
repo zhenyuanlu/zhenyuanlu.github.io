@@ -122,16 +122,25 @@ export function sky(host, { px, cell, before = null, css = '' }) {
 
   /* ---------- the sleigh along at(f), its drawing's upper left; each drop: { f, to: [x, y], land, open } a gift let go
      when it is f of the way along, that comes down by parachute to a place: land(k) once it stands there; pressed on
-     its way (where its layer lies over the page), open(k, button) (k: which paper it has). over(): it is gone ---------- */
+     its way (where its layer lies over the page), open(k, button) (k: which paper it has). over(): it is gone. Behind it
+     hangs the gold dust off its runners, a grain every so many cells of the way, each twinkling and sinking for a second
+     or two where it was left, so the trail keeps the line the sleigh flew ---------- */
   S.fly = (sg, at, ms, drops = [], over = () => {}) => {
-    const back = TEAM.back; let t0 = 0, left = [...drops].sort((a, b) => a.f - b.f);
-    strip('noel.team', sg).then((T) => { if (still()) { over(); return; } [0, 1, 2].forEach((k) => strip('noel.falling', sg, k)); S.add((_, t) => {
+    const back = TEAM.back, R = rng(2512), grains = [], every = S.W < 420 ? 1.6 : 1.1; let t0 = 0, left = [...drops].sort((a, b) => a.f - b.f), dust = null, was = null, out = false;
+    const gone = () => { if (!out) { out = true; over(); } };
+    const strew = (t, x, y) => {
+      if (was) for (let d = was[0]; d < x; d += every) { const q = R(), s = R() + R() + R() - 1.5; grains.push({ t, x: d + back + 2 + R() * 5, y: was[1] + (y - was[1]) * (d - was[0]) / (x - was[0]) + 22.5 + s * 1.7, s, k: q < .62 ? 0 : q < .92 ? 1 : 2, life: 700 + 1500 * R() ** 1.4 }); }
+      was = [x, y];
+      for (let i = grains.length - 1; i >= 0; i--) { const g = grains[i], a = (t - g.t) / g.life; if (a >= 1) { grains.splice(i, 1); continue; } S.put(dust[g.k], Math.floor(a * dust[g.k].n), g.x + 5 * a * (2 - a), g.y + g.s * 5 * a + 5 * a * a); }
+    };
+    strip('noel.team', sg).then((T) => { if (still()) { over(); return; } [0, 1, 2].forEach((k) => strip('noel.falling', sg, k)); Promise.all([0, 1, 2].map((k) => strip('noel.dust', sg, k))).then((v) => { dust = v; }, () => {}); S.add((_, t) => {
       if (!t0) t0 = t;
       const f = (t - t0) / ms, [x, y] = at(Math.min(1, f));
-      if (f >= 1) { over(); return false; }
+      if (dust) strew(t, x, y);
+      if (f >= 1) { gone(); return grains.length > 0; }   /* (the last of its dust goes out behind it) */
       S.put(T, S.step(T, t), x, y);
       while (left.length && left[0].f <= f) { const d = left.shift(); if (d.go) d.go(x + back + 4); else S.gift(sg, x + back + 4, y + 10, d); }
-    }, { over: true, fast: true, end: over }); }, over);
+    }, { over: true, fast: true, end: gone }); }, over);
   };
   S.gift = (sg, x0, y0, { to, land, open, speed = 34, glide = .35 }) => {
     const k = Math.floor(Math.random() * 3), [tx, ty] = to, fall = Math.max(1, ty - 9 - y0), s = fall / speed + .5, free = .5 / s, ease = (v) => 1 - (1 - v) ** 3;
