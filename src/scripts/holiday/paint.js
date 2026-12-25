@@ -16,9 +16,10 @@ export function stage(cv, w, h, ox, oy, glow = 1) {
   return { f, paint(draw) { clearFrame(f); draw(painterFor(f)); composite(f, out.data, null, glow); c.putImageData(out, 0, 0); }, wipe() { c.clearRect(0, 0, w, h); } };
 }
 
-/** what is white on white paper: its outermost cells a shade darker, c on the lit side, d on the other */
-export function rim({ w, color: C }, c, d) {
+/** what is white on white paper: its outermost cells a shade darker, c on the lit side, d on the other; blue: how much
+    of it a cell must have to count as white (pale gold has little) */
+export function rim({ w, color: C }, c, d, blue = 0) {
   const edge = [];
-  for (let i = 0; i < C.length; i++) if (C[i] && (C[i] & 255) > 236 && ((C[i] >> 8) & 255) > 215) { const x = i % w; if (!x || x === w - 1 || !C[i - 1] || !C[i + 1] || !C[i - w] || !C[i + w]) edge.push(i); }
+  for (let i = 0; i < C.length; i++) if (C[i] && (C[i] & 255) > 236 && ((C[i] >> 8) & 255) > 215 && ((C[i] >> 16) & 255) >= blue) { const x = i % w; if (!x || x === w - 1 || !C[i - 1] || !C[i + 1] || !C[i - w] || !C[i + w]) edge.push(i); }
   for (const i of edge) C[i] = !C[i + 1] || !C[i + w] ? d : c;
 }

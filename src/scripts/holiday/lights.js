@@ -11,6 +11,7 @@ const GLOW = { day: 0, dusk: .3, night: .3 };
 
 export function lights(after) {
   const cv = layer(0), c = cv.getContext('2d'), wire = document.createElement('canvas');
+  cv.style.display = 'none';   /* (till it has its place: home.js, sheets) */
   after.after(cv);
   let lamps = [], path = [], drawn = '';
 
@@ -19,7 +20,7 @@ export function lights(after) {
     const xs = P.map((p) => p.x), ys = P.map((p) => p.y), snap = (v) => Math.round(v * dpr) / dpr;
     const left = snap(ox + Math.min(...xs) - pad), top = snap(oy + Math.min(...ys) - pad), W = Math.ceil((Math.max(...xs) - Math.min(...xs) + 2 * pad) / e), H = Math.ceil((Math.max(...ys) - Math.min(...ys) + 2 * pad) / e);
     cv.width = wire.width = W; cv.height = wire.height = H;
-    cv.style.left = left + 'px'; cv.style.top = top + 'px'; cv.style.width = W * e + 'px'; cv.style.height = H * e + 'px';
+    cv.style.display = ''; cv.style.left = left + 'px'; cv.style.top = top + 'px'; cv.style.width = W * e + 'px'; cv.style.height = H * e + 'px';
     /* the wire, step by step along the line: out to one side and back over it, out to the other and back behind it */
     path = []; lamps = []; drawn = '';
     let s = 0, turn = 0, last = '';
