@@ -199,15 +199,41 @@ export function dressHome(flow, home, { id, year }) {
     const M = G.man, me = scene;
     if (M) strip(M.small ? 'noel.snowkid' : 'noel.snowman', sg).then((F) => { if (me === scene) S.play(F, M); }, () => {});
   }
-  /* he is gone from the road, or there again, in a puff of snow */
-  let away = false;
-  function vanish(on) {
-    if (away === on) return;
-    away = on; home.within(on); stood = '';
-    const P = SNOW[sg], x = (home.him() - (cv.getBoundingClientRect().left - flow.getBoundingClientRect().left)) / G.u, y = G.roadY - 7, R = Array.from({ length: 30 }, () => [Math.random() * 6.3, 8 + Math.random() * 22, Math.random()]);
-    let t0 = 0;
-    if (!still()) S.add((q, t) => { if (!t0) t0 = t; const k = (t - t0) / 700; if (k >= 1) return false; for (const [a, v, s] of R) { const e = 1 - (1 - k) ** 2; if (s < k * k) continue; q.fillStyle = s > .5 ? P.near : P.body; q.fillRect(Math.round(x + Math.cos(a) * v * e), Math.round(y + Math.sin(a) * v * .7 * e + 8 * k * k), s > .6 && k < .5 ? 2 : 1, s > .6 && k < .5 ? 2 : 1); } return true; }, { over: true, fast: true });
-    if (!on) home.greet();
+  /* he leaves the road, or is there again (the owner, 2026-12-25: slow enough to be seen): he crouches, a whirl of snow
+     and gold dust comes up round him, lifts him, and takes him from his boots to his hat; back, the same the other way
+     round. He is drawn here meanwhile, from his own canvas (home/figure.js: a pixel a cell). then(): he is gone */
+  let away = false, dust = null;
+  const LEAVE = 2.7, GONE = 2.1, BACK = 1.6;
+  const back = () => { away = false; home.within(false); }, retry = () => { clearTimeout(later); later = setTimeout(() => { if (!document.hidden && !still()) sleigh(); }, 1500); };
+  function whirl(on, then = () => {}) {
+    if (still() || !G) { if (!on) back(); return; }
+    const el = flow.querySelector('.walker'), r = el.getBoundingClientRect(), o = cv.getBoundingClientRect(), X = Math.round((r.left - o.left) / G.u), Y = Math.round((r.top - o.top) / G.u), him = document.createElement('canvas');
+    const w = him.width = el.width, h = him.height = el.height, cx = X + w / 2, foot = Y + h, x0 = home.him(), P = SNOW[sg], gold = dust, up = (v) => 1 - (1 - v) ** 2;
+    him.getContext('2d').drawImage(el, 0, 0);
+    away = true; stood = '';
+    /* each grain climbs a helix that narrows over his hat; the last of them go on up when he is gone */
+    const L = Array.from({ length: 76 }, (_, i) => ({ b: .2 + 1.55 * Math.random(), life: .6 + .35 * Math.random(), a: Math.random() * 6.3, r: 5.5 + Math.random() * 4, top: h + 3 + Math.random() * 13, k: i % 4 ? -1 : i / 4 % 3, near: Math.random() < .55 }));
+    const grain = (q, g, a, x, y) => { if (g.k >= 0 && gold) S.put(gold[g.k], Math.min(gold[g.k].n - 1, Math.floor(a * gold[g.k].n)), x, y); else { q.fillStyle = g.near ? P.near : P.body; const n = g.near && a < .6 ? 2 : 1; q.fillRect(Math.round(x), Math.round(y), n, n); } };
+    let t0 = 0, went = false;
+    S.add((q, t) => {
+      if (!t0) { t0 = t; home.within(true); }   /* (he goes from the page in the frame that has him here) */
+      const run = (t - t0) / 1000, s = on ? run : LEAVE * (1 - run / BACK);
+      if (on ? run >= LEAVE : run >= BACK) { if (!on) { back(); home.greet(); } return false; }
+      /* (the visitor asks for him at a city: he is there for that) */
+      if (!went && (home.hand() >= 0 || Math.abs(home.him() - x0) > 1)) { back(); if (on) retry(); return false; }
+      const lift = Math.round(6 * up(clamp((s - .45) / (GONE - .45), 0, 1))), m = clamp((s - .85) / (GONE - .85), 0, 1), low = s > .12 && s < .45 ? 1 : 0;
+      const ring = (front) => { for (const g of L) { const a = (s - g.b) / g.life; if (a < 0 || a >= 1) continue; const e = g.a + a * 7; if (Math.sin(e) > 0 === front) grain(q, g, a, cx + Math.cos(e) * g.r * (1 - .55 * a * a), foot - 1 - g.top * a - lift * .5 + Math.sin(e) * 1.4); } };
+      ring(false);
+      for (let j = 0; j < h; j++) {
+        const f = m * 1.35 - (h - 1 - j) / (h - 1), y = Y + j - lift + (low && j < h - 1 ? 1 : 0);   /* (f: how far this row of him is taken, 0 to .35; crouching, all but his boots a cell lower) */
+        if (low && j === h - 2) continue;
+        if (f <= 0) q.drawImage(him, 0, j, w, 1, X, y, w, 1);
+        else if (f < .35) for (let i = 0; i < w; i++) if ((i * 5 + j * 3) % 8 / 8 > f / .35) q.drawImage(him, i, j, 1, 1, X + i, y, 1, 1);
+      }
+      ring(true);
+      if (on && !went && s >= GONE) { went = true; then(); }
+      return true;
+    }, { over: true, fast: true, end: () => { if (!went) back(); if (on && !went) retry(); } });
   }
   /* now and then he goes to the fir, crouches by one of the gifts, shakes it, opens it, and goes back to his place; a
      city taken in hand has him at once */
@@ -232,32 +258,38 @@ export function dressHome(flow, home, { id, year }) {
     }, { over: true, fast: true, end: () => { if (home.free()) home.him(home.him(), 'idle'); } });
   }
   /* the sleigh: over the name, then down through the open sky under the light and out at the right; where that way is
-     not clear (a phone), along the top, and up and away before it comes to the light. It comes in fast and slows to its
-     pace by his name, and the traveller goes from the road just as Santa comes into the window */
+     not clear (a phone), along the top, and up and away before it comes to the light. First the traveller goes from the
+     road (whirl); as he is gone the first reindeer comes in at the window's edge, a little faster than its pace, to
+     which it slows by his name */
   let later = 0;
   function sleigh() {
     clearTimeout(later);
     if (!G || away) return;
-    if (!home.free() || (busy && !busy.off)) { later = setTimeout(() => { if (!document.hidden && !still()) sleigh(); }, 1500); return; }   /* (he is at a city with the visitor, or at the fir: it waits for him) */
+    if (!home.free() || (busy && !busy.off)) { retry(); return; }   /* (he is at a city with the visitor, or at the fir: it waits for him) */
+    /* (he goes only once there is a sleigh to come) */
+    strip('noel.team', sg).then(() => { if (!G || away || still()) return; if (home.free()) whirl(true, fly); else retry(); }, () => {});
+  }
+  function fly() {
+    if (!G) { whirl(false); return; }
     const F = G.fader, name = Math.min(...G.words.filter((w) => w.x0 < G.W * .4).map((w) => w.y0)), w = TEAM.w, L = G.line[0].y, clearX = F.x0 - w - 4, yf = F.y1 + 1;
     /* (in a tall window no word stands as high as the light: 0, for no number at all is no place to draw at) */
     const heroX = Math.max(0, ...G.words.filter((q) => q.y0 < yf + TEAM.h && q.x1 < F.x0).map((q) => q.x1)), top = Math.round(clamp(name - TEAM.h - 4, G.phone ? -5 : -2, 20));
     const under = !G.phone && yf + TEAM.h < L - 2 && heroX < clearX - 20 && name > 18;
     const x0 = -w, x1 = under ? G.W + 6 : F.x0 - 14, wave = (f) => Math.sin(f * 11) * 1.6, sm = (v) => { const q = clamp(v, 0, 1); return q * q * (3 - 2 * q); };
-    /* gone(s): the cells behind it after s seconds, the first fast ones at four times its pace v, slowing; when(d): the
+    /* gone(s): the cells behind it after s seconds, the first ones at v0 a second, slowing to its pace v; when(d): the
        seconds to d cells */
-    const v = G.phone ? 40 : 50, far = x1 - x0, fast = Math.min(far * .6, Math.max(w, Math.min(...G.words.map((q) => q.x0)) - 12 - TEAM.seat - x0)), T = fast / (2.5 * v), brake = 3 * v / T;
-    const gone = (s) => (s < T ? 4 * v * s - brake * s * s / 2 : fast + v * (s - T)), when = (d) => (d < fast ? (4 * v - Math.sqrt(16 * v * v - 2 * brake * d)) / brake : T + (d - fast) / v), total = when(far), seen = when(w - TEAM.seat - 5);
+    const v0 = 70, v = G.phone ? 40 : 50, far = x1 - x0, fast = Math.min(far * .6, Math.max(w, Math.min(...G.words.map((q) => q.x0)) - 12 - TEAM.seat - x0)), T = fast / ((v0 + v) / 2), brake = (v0 - v) / T;
+    const gone = (s) => (s < T ? v0 * s - brake * s * s / 2 : fast + v * (s - T)), when = (d) => (d < fast ? (v0 - Math.sqrt(Math.max(0, v0 * v0 - 2 * brake * d))) / brake : T + (d - fast) / v), total = when(far);
     const at = (f) => { const x = x0 + gone(f * total); return [x, under ? top + (yf - top) * sm((x - heroX + 10) / (clearX - heroX + 10)) + 26 * sm((x - clearX) / (G.W - clearX)) + wave(f) : top + wave(f) - (TEAM.h + top + 6) * sm((x + w + 26 - F.x0) / 40) ** 2]; };
     /* one gift, or two, each let go anywhere on the way and down in one of the gaps between the cities */
     const free = G.gaps.filter((g) => g.w > 11 && !gifts.some((q) => Math.abs(q.at - g.x) < g.w / 2)).sort(() => Math.random() - .5).slice(0, Math.random() < .35 ? 2 : 1);
-    S.fly(sg, at, total * 1000, [{ f: Math.max(0, seen - .26) / total, go: () => home.greet() }, { f: seen / total, go: () => { if (G) vanish(true); } }, ...free.map((g) => {
+    S.fly(sg, at, total * 1000, free.map((g) => {
       const x = Math.round(g.x + (Math.random() - .5) * Math.max(0, g.w - 13)), from = clamp(x - 20 - Math.random() * 70, 4, x1 - w);
       return { f: when(clamp(from - TEAM.back - x0, .12 * far, (under ? .9 : .7) * far)) / total, to: [x, G.roadY - 1], open: (n, el) => openGift(n, el, true), land: (k) => {
         const f = flow.getBoundingClientRect(), o = cv.getBoundingClientRect(), q = present(flow, { left: o.left - f.left + (x - 4) * G.u, top: o.top - f.top + (G.roadY - 10) * G.u, u: G.u, k, sg, open: (el, all) => openGift(k, el, all), gone: () => { gifts = gifts.filter((p) => p !== q); } });
         q.at = x; gifts.push(q); watch();
       } };
-    })], () => { vanish(false); setTimeout(unwrap, 6000); });
+    }), (cut) => { if (cut) back(); else whirl(false); setTimeout(unwrap, 6000); });
   }
   function openGift(k, el, all) { const r = ((el.firstElementChild) || el).getBoundingClientRect(); surprise(r.left + r.width / 2, r.bottom, G.u, k, sg, all); }
   /* the traveller picks up what he comes to: measured only while a gift lies on the road and he
@@ -593,7 +625,7 @@ export function dressHome(flow, home, { id, year }) {
     S.clear();
     if (foot) { foot.away(); foot = null; }
     if (sg === 'night') S.stars();
-    if (id === 'christmas') { strip('noel.team', sg).catch(() => {}); S.snow(sg); tree(); snowman(); }   /* (the sleigh painted first: it is the first to come) */
+    if (id === 'christmas') { strip('noel.team', sg).catch(() => {}); Promise.all([0, 1, 2].map((k) => strip('noel.dust', sg, k))).then((T) => { dust = T; }, () => {}); S.snow(sg); tree(); snowman(); }   /* (the sleigh painted first: it is the first to come) */
     if (id === 'newyear') rockets();
     if (id === 'spring') { lanterns(); loose(); lion(); hangPackets(); const had = show && show.stop(); show = G.spot ? crackerShow(flow, cv, G, sg, S, year, () => { glad = performance.now() + 6500; }) : null; if (had && show) show.el.focus({ preventScroll: true }); }
     paint();
@@ -608,7 +640,7 @@ export function dressHome(flow, home, { id, year }) {
     opened = performance.now(); measure(); paint();
     setTimeout(() => {
       set();
-      if (id === 'christmas') nowAndThen(300, 60000, sleigh);
+      if (id === 'christmas') nowAndThen(400, 60000, sleigh);
       if (id === 'newyear') { again(300); midnight(); }
       if (id === 'spring') { const bloom = setInterval(() => { paint(); if (performance.now() - opened > 5200) clearInterval(bloom); }, 160); }
     }, 30);
